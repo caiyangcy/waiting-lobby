@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waiting Room</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#fff; --line:#e4e7eb; --ink:#1f2328; --dim:#6b7280;
+    --accent:#2563eb; --good:#12805c; --warn:#a16207;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
+    background:var(--bg); color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  .card{
+    width:100%; max-width:460px; background:var(--card); border:1px solid var(--line);
+    border-radius:10px; padding:28px 30px; box-shadow:0 1px 3px rgba(16,24,40,.06);
+  }
+  h1{margin:0 0 8px; font-size:18px; font-weight:600; letter-spacing:-.15px}
+  .sub{color:var(--dim); font-size:14px; margin:0}
+  .hide{display:none !important}
+
+  /* waiting */
+  .rows{margin:22px 0 0; border-top:1px solid var(--line)}
+  .row{display:flex; justify-content:space-between; align-items:baseline;
+       padding:11px 0; border-bottom:1px solid var(--line)}
+  .row .k{color:var(--dim); font-size:13.5px}
+  .row .v{font-size:15px; font-variant-numeric:tabular-nums}
+  .status{display:flex; align-items:center; gap:9px; margin-top:16px; color:var(--dim); font-size:13px}
+  .spin{width:13px;height:13px;flex:none;border:2px solid #d7dbe0;border-top-color:var(--dim);
+        border-radius:50%;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* result */
+  .tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.2px;
+       padding:3px 9px;border-radius:4px;background:#e7f4ef;color:var(--good);margin-bottom:12px}
+  .tag.solo{background:#fdf3e0;color:var(--warn)}
+  .tag.none{background:#f0f1f4;color:var(--dim)}
+  .tag.warn{background:#fdecea;color:#a3271c}
+  ol{margin:18px 0 0; padding-left:20px}
+  ol li{margin-bottom:14px}
+  ol li .t{font-weight:600; font-size:14.5px}
+  ol li .s{color:var(--dim); font-size:13.5px; margin-top:3px}
+  ol li .a{display:inline-block; margin-top:7px; padding:3px 9px; border-radius:5px;
+    background:#eef1f5; color:#41505f; font-size:12.5px; font-weight:600}
+  .btn{display:block;margin-top:22px;padding:12px;text-align:center;text-decoration:none;
+       background:var(--accent);color:#fff;font-weight:600;font-size:14.5px;border-radius:7px}
+  .btn:hover{background:#1d4fd7}
+  .btn.wait{background:#eceef1;color:var(--dim);cursor:default}
+  .urgent{margin:18px 0 0;padding:10px 13px;border-radius:7px;background:#fdf3e0;
+    color:#8a5a06;font-size:13.5px;font-weight:600}
+  .foot{margin-top:16px;padding-top:13px;border-top:1px solid var(--line);
+        color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:10px}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#8b93a1}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- waiting -->
+  <div id="waiting" class="hide">
+    <h1>Waiting for a partner</h1>
+    <p class="sub">Keep this tab open. You will be moved on automatically.</p>
+    <div class="rows">
+      <div class="row"><span class="k">Time waited</span><span class="v" id="w-time">0:00</span></div>
+      <div class="row"><span class="k">People in the lobby</span><span class="v" id="w-pool">–</span></div>
+    </div>
+    <div class="status"><span class="spin"></span><span id="w-note"></span></div>
+  </div>
+
+  <!-- matched / solo -->
+  <div id="done" class="hide">
+    <span class="tag" id="d-tag">Matched</span>
+    <h1 id="d-title">You have been matched</h1>
+    <p class="sub" id="d-sub"></p>
+    <ol id="d-topics"></ol>
+    <p class="urgent hide" id="d-urgent"></p>
+    <a class="btn" id="d-link" href="#" target="_blank" rel="noopener">Continue to the study</a>
+    <div class="btn wait hide" id="d-wait">Setting up your session…</div>
+    <div class="foot"><span>Do not close this tab until you have continued.</span><code id="d-room"></code></div>
+  </div>
+
+  <div id="failed" class="hide">
+    <span class="tag warn">Setup problem</span>
+    <h1>We could not start your session</h1>
+    <p class="sub">Something went wrong while preparing your discussion. This is a
+      problem on our side, not anything you did.</p>
+    <p class="sub" style="margin-top:12px">Please keep this tab open and message the
+      researcher on Prolific, quoting the reference below. You will be paid for your time.</p>
+    <div class="foot"><span id="f-ref"></span></div>
+  </div>
+
+  <!-- cannot be matched (too many neutral answers) -->
+  <div id="none" class="hide">
+    <span class="tag none">No session available</span>
+    <h1>We could not match you</h1>
+    <p class="sub">The discussion needs at least two topics you have a view on, either for
+      or against. Your survey answers were neutral on too many topics, so we could not set
+      up a discussion for you.</p>
+    <p class="sub" style="margin-top:12px">Please return your submission on Prolific. If you
+      think this is a mistake, message the researcher.</p>
+  </div>
+
+  <!-- error -->
+  <div id="err" class="hide">
+    <h1>Something is missing</h1>
+    <p class="sub" id="e-msg"></p>
+    <p class="sub" style="margin-top:10px">Please return to the survey link, or message the researcher on Prolific.</p>
+  </div>
+
+</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const show = id => ['waiting','done','failed','none','err'].forEach(s => $(s).classList.toggle('hide', s !== id));
+const fail = m => { $('e-msg').textContent = m; show('err'); };
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const RATINGS = {1:'Strongly disagree', 2:'Disagree', 3:'Moderately disagree', 4:'Neutral',
+                 5:'Moderately agree', 6:'Agree', 7:'Strongly agree'};
+
+// PID + answers come from the Qualtrics end-of-survey redirect; cached so a
+// refresh keeps the participant in their place in the queue.
+const PID = (Q.get('PROLIFIC_PID') || Q.get('pid') || localStorage.pid || '').trim();
+let cfg = null, notified = false;
+
+function answersFromUrl(){
+  const a = [];
+  for (let i = 1; i <= 8; i++){ const v = Q.get('a'+i); if (v !== null && v !== '') a.push(parseInt(v,10)); }
+  if (a.length) return a;
+  const csv = Q.get('answers');
+  return csv ? csv.split(',').map(x => parseInt(x,10)) : null;
+}
+function topicIdsFromUrl(){
+  const ids = [];
+  for (let i = 1; i <= 8; i++){ const v = Q.get('t'+i); if (v !== null && v !== '') ids.push(parseInt(v,10)); }
+  return ids.length ? ids : null;
+}
+
+function orderFromUrl(){
+  const raw = Q.get('order') || Q.get('topic_order');
+  if (!raw) return null;
+  try { return JSON.parse(decodeURIComponent(raw)); } catch { return null; }
+}
+
+async function boot(){
+  if (!PID) return fail('We could not read your Prolific ID from the link.');
+  localStorage.pid = PID;
+  cfg = await (await fetch('/api/config')).json();
+
+  const answers = answersFromUrl();
+  if (answers){
+    const r = await fetch('/api/join', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({pid: PID, answers, order: orderFromUrl(), topic_ids: topicIdsFromUrl()})});
+    if (!r.ok) return fail('We could not read your survey responses: ' + (await r.text()));
+  }
+  poll();
+  setInterval(poll, (cfg.poll || 3) * 1000);
+}
+
+async function poll(){
+  const r = await fetch('/api/status?pid=' + encodeURIComponent(PID));
+  if (r.status === 404) return fail('We have no survey responses on file for you.');
+  if (!r.ok) return;
+  render(await r.json());
+}
+
+function render(s){
+  if (s.state === 'unmatchable'){
+    document.title = 'No session available';
+    show('none');
+    return;
+  }
+  if (s.state === 'waiting'){
+    show('waiting');
+    $('w-time').textContent = fmt(s.waited);
+    $('w-pool').textContent = s.pool;
+    $('w-note').textContent = s.started
+      ? 'Looking for a partner. Most people are matched within a few minutes.'
+      : `Matching starts once ${s.threshold} participants have arrived.`;
+    document.title = 'Waiting… ' + fmt(s.waited);
+    return;
+  }
+
+  const m = s.match || {};
+  if (m.status === 'failed'){
+    $('f-ref').textContent = s.pid;
+    document.title = 'Setup problem';
+    show('failed');
+    return;
+  }
+
+  const solo = s.state === 'solo';
+  $('d-tag').classList.toggle('solo', solo);
+  $('d-tag').textContent = solo ? 'Ready to start' : 'Matched';
+  $('d-title').textContent = solo ? 'Your session is ready' : 'You have been matched';
+  $('d-sub').textContent = solo
+    ? 'No partner became available in time, so you will continue on your own. Your topics:'
+    : 'You have been paired with another participant. You will discuss these two topics:';
+  $('d-topics').innerHTML = (m.topics || []).map(t => {
+    const v = (s.responses || {})[t];
+    const hint = v ? `<div class="a">Your answer: ${v} (${RATINGS[v] || ''})</div>` : '';
+    return `<li><div class="t">${t}</div>`
+      + `<div class="s">${(m.statements||{})[t]||''}</div>${hint}</li>`;
+  }).join('');
+  const status = m.status || 'ready';
+  $('d-link').classList.toggle('hide', status !== 'ready');
+  $('d-wait').classList.toggle('hide', status !== 'creating');
+  $('d-link').href = m.link || '#';
+
+  const mins = m.join_window_minutes;
+  $('d-urgent').classList.toggle('hide', status !== 'ready' || !mins);
+  $('d-urgent').textContent = `Join now — your session closes in ${mins} minutes. `
+    + 'If you do not join in time you will not be able to take part.';
+  $('d-room').textContent = m.experiment_id || '';
+  document.title = solo ? 'Ready to start' : 'Partner found';
+  show('done');
+  ping();
+}
+
+function ping(){
+  if (notified) return; notified = true;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; o.type = 'sine';
+    g.gain.setValueAtTime(.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.2, ctx.currentTime + .05);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .6);
+    o.start(); o.stop(ctx.currentTime + .6);
+  } catch {}
+  try {
+    if (Notification.permission === 'granted') new Notification('Your session is ready', {body:'Return to the tab to continue.'});
+    else if (Notification.permission !== 'denied') Notification.requestPermission();
+  } catch {}
+}
+try { if (Notification.permission === 'default') Notification.requestPermission(); } catch {}
+boot();
+</script>
+</body>
+</html>

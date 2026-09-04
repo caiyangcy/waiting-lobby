@@ -1,0 +1,39 @@
+persona:
+  id: mediator
+  name: Mediator
+  avatar: "🤖"
+  pronouns: null
+model:
+  apiType: GEMINI
+  modelName: gemini-3-flash-preview
+generation:
+  temperature: 0.7
+  reasoning_level: "off"
+  include_reasoning: false
+chat_settings:
+  min_messages_before_responding: 0
+  can_self_trigger_calls: true
+  initial_message: ""
+  words_per_minute: 0
+include_scaffolding_in_prompt: true
+min_participant_messages_before_responding: 3
+concede_strength: 0
+num_retries: 2
+context: "all"
+structured_output:
+  enabled: true
+  append_to_prompt: false
+  should_respond_field: null
+  message_field: response
+  explanation_field: explanation
+  ready_to_end_field: readyToEndChat
+  schema:
+    explanation:
+      type: STRING
+      description: "1–2 sentences explaining your message or silence."
+    response:
+      type: STRING
+      description: "Your chat message."
+    readyToEndChat:
+      type: BOOLEAN
+      description: "Whether you are ready to end the conversation."

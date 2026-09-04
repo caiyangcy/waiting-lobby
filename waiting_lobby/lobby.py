@@ -1,0 +1,230 @@
+import json
+import os
+import threading
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+
+import config
+import experiments
+import matching
+
+STATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), config.STATE_FILE)
+LOBBY_TOPICS = {t.lower(): t for t in config.TOPICS}
+
+
+class Lobby:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.participants = {}
+        self.topic_counts = Counter()
+        self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="provision")
+        self.load()
+
+    def load(self):
+        if not os.path.exists(STATE_PATH):
+            return
+
+        with open(STATE_PATH) as f:
+            blob = json.load(f)
+        self.participants = blob.get("participants", {})
+        self.topic_counts = Counter(blob.get("topic_counts", {}))
+
+    def save(self):
+        tmp = f"{STATE_PATH}.{os.getpid()}.{threading.get_ident()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump({
+                "topic_counts": dict(self.topic_counts),
+                "participants": self.participants,
+            }, f, indent=2)
+        os.replace(tmp, STATE_PATH)
+
+    def reset_if_file_gone(self):
+        if os.path.exists(STATE_PATH):
+            return False
+
+        self.participants = {}
+        self.topic_counts = Counter()
+        print("[lobby] state file removed, lobby reset")
+        self.save()
+        return True
+
+
+    def join(self, pid, answers, order=None, reasons=None, meta=None, topic_ids=None):
+        responses = self.canonicalize(answers, order, topic_ids)
+        with self.lock:
+            self.reset_if_file_gone()
+            existing = self.participants.get(pid)
+            if existing:
+                existing["responses"] = responses or existing["responses"]
+                self.save()
+                return existing
+            usable = matching.non_neutral_topics(responses)
+            placeable = len(usable) >= config.TOPICS_PER_PAIR
+            rec = {
+                "id": pid,
+                "responses": responses,
+                "reasons": reasons or {},
+                "meta": meta or {},
+                "state": "waiting" if placeable else "unmatchable",
+                "reason": None if placeable else f"neutral on all but {len(usable)} topic(s) on arrival",
+                "joined_at": time.time(),
+                "match": None,
+            }
+            self.participants[pid] = rec
+            if placeable:
+                print(f"[lobby] {pid} joined ({self.n_waiting()} waiting)")
+            else:
+                print(f"[lobby] {pid} cannot be placed: {rec['reason']}")
+            self.save()
+            return rec
+
+    @staticmethod
+    def canonicalize(answers, order=None, topic_ids=None):
+        answers = [int(a) for a in answers]
+
+        if topic_ids and len(topic_ids) == len(answers):
+            return {config.TOPICS[int(tid) - 1]: answers[i]
+                    for i, tid in enumerate(topic_ids)}
+
+        if order and len(order) == len(answers):
+            idx = sorted(range(len(order)), key=lambda i: order[i])
+            answers = [answers[i] for i in idx]
+
+        return dict(zip(config.TOPICS, answers))
+
+    def waiting_pool(self):
+        return [p for p in self.participants.values() if p["state"] == "waiting"]
+
+    def n_waiting(self):
+        return len(self.waiting_pool())
+
+    def status(self, pid):
+        with self.lock:
+            p = self.participants.get(pid)
+            if not p:
+                return None
+            waited = int(time.time() - p["joined_at"])
+            out = {
+                "pid": pid,
+                "state": p["state"],
+                "waited": waited,
+                "pool": self.n_waiting(),
+                "threshold": config.START_THRESHOLD,
+                "started": self.started(),
+                "max_wait": config.MAX_WAIT_SECONDS,
+                "reason": p.get("reason"),
+                "responses": p["responses"],
+            }
+            if p["match"]:
+                m = dict(p["match"])
+                m.pop("partner", None)
+                m.setdefault("status", "ready")
+                m["statements"] = {t: config.STATEMENTS.get(t, "") for t in m["topics"]}
+                out["match"] = m
+            return out
+
+    def started(self):
+        return self.n_waiting() >= config.START_THRESHOLD
+
+    def tick(self):
+        with self.lock:
+            self.reset_if_file_gone()
+            now = time.time()
+            paired, timed_out = [], []
+
+            if self.started():
+                pool = self.waiting_pool()
+                waits = {p["id"]: now - p["joined_at"] for p in pool}
+                matches, _ = matching.match_pool(pool, self.topic_counts, waits)
+                for m in matches:
+                    topics = m["topics"]
+                    for me, other in ((m["p1"], m["p2"]), (m["p2"], m["p1"])):
+                        rec = self.participants[me]
+                        rec["state"] = "matched"
+                        rec["match"] = {
+                            "kind": "pair",
+                            "partner": other,
+                            "topics": topics,
+                            "diffs": m["topic_diffs"],
+                            "status": "creating",
+                            "at": now,
+                        }
+                    for t in topics:
+                        self.topic_counts[t] += 1
+                    paired.append((m["p1"], m["p2"], topics))
+                    print(f"[lobby] matched {m['p1']} + {m['p2']} on {topics}")
+                    self.workers.submit(self.provision_pair, m["p1"], m["p2"], topics)
+
+            for p in self.waiting_pool():
+                if now - p["joined_at"] < config.MAX_WAIT_SECONDS:
+                    continue
+                topics = matching.agent_topics(p["responses"], self.topic_counts)
+                if not topics:
+                    p["state"] = "unmatchable"
+                    p["reason"] = "timed out, then too few non-neutral topics for an agent"
+                    print(f"[lobby] {p['id']} unplaceable: {p['reason']}")
+                    timed_out.append(p["id"])
+                    continue
+                p["state"] = "solo"
+                p["match"] = {
+                    "kind": "solo",
+                    "topics": topics,
+                    "status": "creating",
+                    "at": now,
+                }
+                for t in topics:
+                    self.topic_counts[t] += 1
+                timed_out.append(p["id"])
+                print(f"[lobby] {p['id']} timed out after {config.MAX_WAIT_SECONDS}s -> agent on {topics}")
+                self.workers.submit(self.provision_agent, p["id"], topics)
+
+            if paired or timed_out:
+                self.save()
+            return paired, timed_out
+
+    def finish(self, pids, result=None, error=None):
+        with self.lock:
+            for pid in pids:
+                match = (self.participants.get(pid) or {}).get("match")
+                if not match:
+                    continue
+                if error:
+                    match["status"], match["error"] = "failed", error
+                else:
+                    match.update({
+                        "status": "ready",
+                        "link": result["urls"][pid],
+                        "experiment_id": result["experiment_id"],
+                        "cohort_id": result["cohort_id"],
+                        "topics": [LOBBY_TOPICS.get(t.lower(), t) for t in result["topics"]],
+                        "join_window_minutes": result["unlock_window_minutes"],
+                    })
+            self.save()
+
+    def provision_pair(self, p1, p2, topics):
+        with self.lock:
+            r1 = self.participants[p1]["responses"]
+            r2 = self.participants[p2]["responses"]
+
+        result = experiments.create_pair(p1, p2, r1, r2, topics)
+        if not result["ok"]:
+            self.finish([p1, p2], error=result["error"])
+            print(f"[lobby] experiment creation FAILED for {p1} + {p2}: {result['error']}")
+            return
+
+        self.finish([p1, p2], result=result)
+        print(f"[lobby] experiment {result['experiment_id']} for {p1} + {p2}")
+
+    def provision_agent(self, pid, topics):
+        with self.lock:
+            responses = self.participants[pid]["responses"]
+
+        result = experiments.create_agent(pid, responses, topics)
+        if not result["ok"]:
+            self.finish([pid], error=result["error"])
+            print(f"[lobby] agent experiment FAILED for {pid}: {result['error']}")
+            return
+
+        self.finish([pid], result=result)
+        print(f"[lobby] agent experiment {result['experiment_id']} for {pid}")

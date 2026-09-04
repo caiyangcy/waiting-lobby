@@ -1,0 +1,7 @@
+topic:
+  name: "Unilateralism"
+  statement: I support the United States using a unilateralism approach to foreign issues.
+  scale_low: "Strongly disagree"
+  scale_high: "Strongly agree"
+  favor_disagree: "the U.S. not using a unilateralism approach"
+  favor_agree: "the U.S. using a unilateralism approach"
