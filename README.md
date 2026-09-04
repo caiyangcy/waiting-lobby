@@ -52,6 +52,10 @@ One worker only. State lives in the process and is snapshotted to
 Participants join at `/?PROLIFIC_PID=...&a1=..&t1=..&a2=..&t2=..`, where `aN` is the
 rating for the topic whose id is `tN`. Six topics, so `a1..a6` and `t1..t6`.
 
+The ids are required. Survey order is shuffled, so without them the ratings cannot
+be attached to the right topics, and a join that omits them is rejected rather than
+guessed at. `order=` is accepted as the older equivalent.
+
 Deleting `lobby_state.json` resets the lobby.
 
 ## Settings

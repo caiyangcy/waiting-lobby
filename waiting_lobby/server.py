@@ -40,8 +40,17 @@ async def start_matcher():
 @app.post("/api/join")
 def api_join(req: JoinRequest):
     pid = req.pid.strip()
-    if len(req.answers) != len(config.TOPICS):
-        raise HTTPException(400, f"expected {len(config.TOPICS)} answers, got {len(req.answers)}")
+    n = len(config.TOPICS)
+    if len(req.answers) != n:
+        raise HTTPException(400, f"expected {n} answers, got {len(req.answers)}")
+
+    # Without one of these we cannot tell which rating belongs to which topic.
+    # Assuming the survey's order would silently mis-assign every answer.
+    labels = req.topic_ids or req.order
+    if not labels:
+        raise HTTPException(400, "missing t1..tN (or order): cannot tell which rating is which topic")
+    if sorted(labels) != list(range(1, n + 1)):
+        raise HTTPException(400, f"t1..tN must be each of 1..{n} exactly once, got {labels}")
 
     LOBBY.join(pid, req.answers, req.order, req.reasons, req.meta, req.topic_ids)
     return LOBBY.status(pid)
