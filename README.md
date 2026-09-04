@@ -11,7 +11,6 @@ past `LOBBY_MAX_WAIT` gets a solo session with an agent partner instead.
 
     waiting_lobby/           the server
     prolific-competition/    experiment creation, called as a subprocess
-    vendor/deliberate-lab-sdk/   the SDK (private repo, vendored)
 
 `waiting_lobby/experiments.py` runs `prolific-competition/lobby_api.py` as a separate
 process with `cwd` set to that folder, because its modules import each other flatly.
@@ -25,6 +24,13 @@ Keep the two folders as siblings and `LOBBY_CREATOR_DIR` resolves on its own.
 
 Set `LOBBY_CREATOR_PYTHON` in `.env` to the absolute path of `.venv/bin/python`.
 Python 3.12 or newer is required.
+
+`deliberate-lab` installs from CornellNLP/TrAuSt, which is private, so the install
+needs git credentials for it. On a host without them, use a token:
+
+    pip install "deliberate-lab @ git+https://<token>@github.com/CornellNLP/TrAuSt.git@4498df8e#subdirectory=scripts"
+
+The commit is pinned in `requirements.txt`. Bump it deliberately, not mid-study.
 
 The API key is read from the environment:
 
