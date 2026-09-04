@@ -162,10 +162,6 @@ def build_agent_participant(agent_id: str, answers: dict, topic: dict,
         "post-survey": _agent_survey_prompt(tpl, "post-survey", stage_ids_in_order, "post_survey_prompt", "post_survey_generation",
                                             persona_stages=[STAGE_CHAT], thought_stages=[STAGE_CHAT]),
     }
-    if base.get("post_post_survey_prompt"):
-        prompt_map["post-experiment-survey"] = _post_experiment_survey_prompt(
-            base, topic, stage_ids_in_order,
-        )
 
     persona_yaml = base["persona"]
     model_yaml = base["model"]

@@ -30,18 +30,19 @@ STAGE_CHAT = "chat"
 
 
 COMPLETION_CODE = "C114KI20"
-DATA_FOLDER = "prolific_competition"
+DATA_FOLDER = "fa2026"
 
 
-# Topics
-TOPIC_FILES = [
-    "9_synthetic_images",
-    "10_ai_development_pause",
-    "11_no_laptop_default",
-    "12_ai_outline_to_prose",
-    "13_data_center_moratorium",
-    "14_ai_content_monetization",
-]
+# Topics — every yaml in the folder, ordered by its numeric prefix
+def _topic_sort_key(name: str) -> tuple:
+    head = name.split("_")[0]
+    return (0, int(head)) if head.isdigit() else (1, 0), name
+
+
+TOPIC_FILES = sorted(
+    (f[:-5] for f in os.listdir(EXPERIMENT_YAML_DIR) if f.endswith(".yaml")),
+    key=_topic_sort_key,
+)
 
 TOPICS = {}
 for _i, _name in enumerate(TOPIC_FILES, start=1):

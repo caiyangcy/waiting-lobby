@@ -7,9 +7,10 @@ holds them until it can pair two people with opposing views on a topic, then cre
 a Deliberate Lab experiment and hands each of them a link. Anyone who waits past
 `LOBBY_MAX_WAIT` gets a solo session with an agent partner instead.
 
-One discussion per experiment, on one topic, with one mediator drawn from the pool.
-Stages: profile, pre-survey, chat, post-survey, post-experiment survey, debriefing,
-completion page.
+One discussion per experiment, on one topic, with one mediator. Stages: profile,
+pre-survey, chat, post-survey, debriefing. The debriefing carries the completion
+code. The post-experiment survey is disabled — `_post_experiment_survey_stage` and
+`_post_experiment_survey_prompt` are still defined, just not wired in.
 
 ## Layout
 
@@ -71,12 +72,16 @@ Shell and systemd variables win over `.env`.
 
 Matching only; it points the creator at a nonexistent path so nothing is created.
 
-## Topics
+## Topics and mediators
 
-`creator/experiment-yaml/` holds topics 9-14 from
-`mediator-toolkit/public/templates/topics-fa2026`. Topic ids are their position in
-`creator/config.py:TOPIC_FILES`, and `waiting_lobby/config.py` repeats the names and
-statements for the lobby page. Change topics in both places, keeping the same order.
+Every yaml in `creator/experiment-yaml/` is a topic, ordered by its numeric prefix;
+topic ids are that position. They came from
+`mediator-toolkit/public/templates/topics-fa2026` (9-14). One is sampled per
+experiment. `waiting_lobby/config.py` repeats the names and statements for the lobby
+page, so add or remove topics in both places and keep the order.
+
+Every yaml in `creator/mediator-yaml/` is a mediator, and one is sampled per
+experiment. Drop a file in to add one.
 
 ## Origin
 

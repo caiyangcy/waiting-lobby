@@ -23,21 +23,12 @@ def nickname_of(path) -> str:
     return nick
 
 
-# one mediator per experiment, drawn from this pool
-MEDIATOR_POOL_FIXED = [
-    "Constructive_Mediator - Yanwei Liu.yaml",
-    "t4rsk1 - Blake Vente.yaml",
-]
-
-
+# one mediator per experiment, sampled from every yaml in the folder
 def mediator_pool() -> list:
-    pool = []
-    for name in MEDIATOR_POOL_FIXED:
-        path = Path(MEDIATOR_POOL_DIR) / name
-        if not path.exists():
-            raise FileNotFoundError(path)
-        pool.append(path)
-    return sorted(pool)
+    pool = sorted(Path(MEDIATOR_POOL_DIR).glob("*.yaml"))
+    if not pool:
+        raise FileNotFoundError(MEDIATOR_POOL_DIR)
+    return pool
 
 
 def build_mediator(chat_stage_id: str, yaml_path, topic: dict, stage_ids_in_order: list) -> dl.AgentMediatorTemplate:
