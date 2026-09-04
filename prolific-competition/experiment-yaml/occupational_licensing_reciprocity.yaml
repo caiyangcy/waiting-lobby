@@ -1,7 +1,0 @@
-topic:
-  name: "Occupational Licensing Reciprocity"
-  statement: I support allowing workers licensed in one state to work in another state without obtaining a new local license.
-  scale_low: "Strongly disagree"
-  scale_high: "Strongly agree"
-  favor_disagree: "not allowing workers to work across states without a new license"
-  favor_agree: "allowing workers to work across states without a new license"

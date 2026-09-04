@@ -3,7 +3,7 @@ import random
 
 import deliberate_lab as dl
 
-from config import AGENT_TEMPLATE_FILE, STAGE_R1, STAGE_R2, ROUND_1_STAGE_IDS
+from config import AGENT_TEMPLATE_FILE, STAGE_CHAT
 from common import (
     load_yaml, yaml_prompt_items, yaml_chat_settings,
     build_generation, build_structured_output,
@@ -129,11 +129,11 @@ def _agent_survey_prompt(tpl: dict, stage_id: str, stage_ids_in_order: list,
     )
 
 
-def _post_experiment_survey_prompt(base: dict, topic_r1: dict, topic_r2: dict,
+def _post_experiment_survey_prompt(base: dict, topic: dict,
                                    stage_ids_in_order: list) -> dl.GenericPromptConfig:
     text = base["post_post_survey_prompt"]
-    text = text.replace("{topic_name}", f"Round 1: {topic_r1['topic']} / Round 2: {topic_r2['topic']}")
-    text = text.replace("{statement}", f"Round 1: {topic_r1['decision_prompt']} / Round 2: {topic_r2['decision_prompt']}")
+    text = text.replace("{topic_name}", topic["topic"])
+    text = text.replace("{statement}", topic["decision_prompt"])
     return dl.GenericPromptConfig(
         id="post-experiment-survey",
         type=dl.StageKind.survey,
@@ -145,34 +145,26 @@ def _post_experiment_survey_prompt(base: dict, topic_r1: dict, topic_r2: dict,
         ],
         generationConfig=build_generation(base, "post_survey_generation"),
         numRetries=base["num_retries"],
-        includePersona=[STAGE_R1, STAGE_R2],
-        includeThoughtHistory=[STAGE_R1, STAGE_R2],
+        includePersona=[STAGE_CHAT],
+        includeThoughtHistory=[STAGE_CHAT],
     )
 
 
-def build_agent_participant(agent_id: str, answers: dict, topic_r1: dict, topic_r2: dict,
+def build_agent_participant(agent_id: str, answers: dict, topic: dict,
                             stage_ids_in_order: list) -> tuple:
     base = _load_agent_template()
-    tpl_r1, stance_r1 = _fill_agent_stance(base, topic_r1, answers[topic_r1["topic"]])
-    tpl_r2, stance_r2 = _fill_agent_stance(base, topic_r2, answers[topic_r2["topic"]])
-
-    stage_ids_round_2 = [sid for sid in stage_ids_in_order if sid not in ROUND_1_STAGE_IDS]
+    tpl, stance = _fill_agent_stance(base, topic, answers[topic["topic"]])
 
     prompt_map = {
-        "pre-survey-1": _agent_survey_prompt(tpl_r1, "pre-survey-1", stage_ids_in_order, "pre_survey_prompt", "pre_survey_generation",
-                                             persona_stages=[], thought_stages=None),
-        STAGE_R1: _agent_chat_prompt(tpl_r1, STAGE_R1, stage_ids_in_order),
-        "post-survey-1": _agent_survey_prompt(tpl_r1, "post-survey-1", stage_ids_in_order, "post_survey_prompt", "post_survey_generation",
-                                              persona_stages=[STAGE_R1], thought_stages=[STAGE_R1]),
-        "pre-survey-2": _agent_survey_prompt(tpl_r2, "pre-survey-2", stage_ids_round_2, "pre_survey_prompt", "pre_survey_generation",
-                                             persona_stages=[], thought_stages=None),
-        STAGE_R2: _agent_chat_prompt(tpl_r2, STAGE_R2, stage_ids_round_2),
-        "post-survey-2": _agent_survey_prompt(tpl_r2, "post-survey-2", stage_ids_round_2, "post_survey_prompt", "post_survey_generation",
-                                              persona_stages=[STAGE_R2], thought_stages=[STAGE_R2]),
+        "pre-survey": _agent_survey_prompt(tpl, "pre-survey", stage_ids_in_order, "pre_survey_prompt", "pre_survey_generation",
+                                           persona_stages=[], thought_stages=None),
+        STAGE_CHAT: _agent_chat_prompt(tpl, STAGE_CHAT, stage_ids_in_order),
+        "post-survey": _agent_survey_prompt(tpl, "post-survey", stage_ids_in_order, "post_survey_prompt", "post_survey_generation",
+                                            persona_stages=[STAGE_CHAT], thought_stages=[STAGE_CHAT]),
     }
     if base.get("post_post_survey_prompt"):
         prompt_map["post-experiment-survey"] = _post_experiment_survey_prompt(
-            base, topic_r1, topic_r2, stage_ids_in_order,
+            base, topic, stage_ids_in_order,
         )
 
     persona_yaml = base["persona"]
@@ -193,4 +185,4 @@ def build_agent_participant(agent_id: str, answers: dict, topic_r1: dict, topic_
         ),
         promptMap=prompt_map,
     )
-    return template, {"r1": stance_r1, "r2": stance_r2}
+    return template, stance

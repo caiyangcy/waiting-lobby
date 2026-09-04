@@ -7,22 +7,26 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 
 TOPICS = [
-    "Unilateralism",
-    "Veteran Services Funding",
-    "Occupational Licensing Reciprocity",
-    "Data Center Expansion",
+    "Synthetic Images of Real People",
+    "One-Year Pause on AI Development",
+    "No-Laptop Default in Classes",
+    "AI-Written Prose from Student Outlines",
+    "Data Center Construction Moratorium",
+    "Paying Accounts for AI-Generated Content",
 ]
 
 STATEMENTS = {
-    "Unilateralism": "I support the United States using a unilateralism approach to foreign issues - a foreign-policy approach where the United States acts independently rather than waiting for agreement from international partners.",
-    "Veteran Services Funding": "I support increasing government funding for veteran services - public programs supporting military veterans, including healthcare, housing, mental-health care, job placement, and disability services.",
-    "Occupational Licensing Reciprocity": "I support occupational licensing reciprocity for workers who are already licensed in one state, so they can work in another state without obtaining a new local license - a policy allowing workers licensed in one state to work in another state without completing a new licensing process.",
-    "Data Center Expansion": "I support local governments approving the construction of new large-scale data centers - facilities that house large amounts of computing and data-storage infrastructure.",
+    "Synthetic Images of Real People": "I support making it illegal to create synthetic images of any real person.",
+    "One-Year Pause on AI Development": "I support a one-year ban on AI companies developing more sophisticated models until we have better guardrails and cybersecurity defenses.",
+    "No-Laptop Default in Classes": "I support the default policy across classes at Cornell being no-laptops.",
+    "AI-Written Prose from Student Outlines": "I support allowing Cornell students to write an outline and have AI turn it into prose for class assignments.",
+    "Data Center Construction Moratorium": "I support a one-year moratorium on data center construction in New York State.",
+    "Paying Accounts for AI-Generated Content": "I support social media companies not paying accounts for AI-generated content.",
 }
 
 SCALE_MIN, SCALE_MAX, NEUTRAL_VALUE = 1, 7, 4
 
-TOPICS_PER_PAIR = 2
+TOPICS_PER_PAIR = 1
 MIN_DIFF = 0
 
 
@@ -32,7 +36,7 @@ TICK_SECONDS = 3
 
 CREATOR_DIR = os.environ.get(
     "LOBBY_CREATOR_DIR",
-    os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "prolific-competition")),
+    os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "creator")),
 )
 CREATOR_PYTHON = os.environ.get("LOBBY_CREATOR_PYTHON", "python3")
 

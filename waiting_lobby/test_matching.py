@@ -62,17 +62,14 @@ def main():
     assert matching.agent_topics(all_neutral) == [], "all-neutral should get no agent topics"
 
     one_opinion = dict(all_neutral); one_opinion[config.TOPICS[0]] = 7
-    assert len(matching.non_neutral_topics(one_opinion)) < config.TOPICS_PER_PAIR, "one non-neutral topic is not enough"
-
-    two_opinions = dict(all_neutral)
-    two_opinions[config.TOPICS[0]] = 7; two_opinions[config.TOPICS[2]] = 1
-    assert len(matching.non_neutral_topics(two_opinions)) >= config.TOPICS_PER_PAIR
-    assert matching.agent_topics(two_opinions) == [config.TOPICS[0], config.TOPICS[2]]
+    assert len(matching.non_neutral_topics(one_opinion)) >= config.TOPICS_PER_PAIR, "one non-neutral topic is enough"
+    assert matching.agent_topics(one_opinion) == [config.TOPICS[0]]
 
     strong = {t: 7 for t in config.TOPICS}; strong[config.TOPICS[1]] = n
     picked = matching.agent_topics(strong, Counter({config.TOPICS[0]: 5, config.TOPICS[2]: 5}))
+    assert len(picked) == config.TOPICS_PER_PAIR, picked
     assert config.TOPICS[1] not in picked, "neutral topic picked for an agent session"
-    assert picked == [config.TOPICS[3], config.TOPICS[0]] or picked == [config.TOPICS[3], config.TOPICS[2]], picked
+    assert config.TOPICS[0] not in picked and config.TOPICS[2] not in picked, "loaded topic picked over an unused one"
     print("neutral rules ok; agent topics under load:", picked)
 
     lob0 = fresh_lobby()

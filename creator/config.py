@@ -18,7 +18,6 @@ client = dl.Client(base_url=BASE_URL, api_key=API_KEY)
 
 # --- Paths -------------------------------------------------------------------
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 
 
 AGENT_TEMPLATE_FILE = os.path.join(SCRIPT_DIR, "default-yaml", "agent-1.yaml")
@@ -27,25 +26,21 @@ MEDIATOR_POOL_DIR = os.path.join(SCRIPT_DIR, "mediator-yaml")
 EXPERIMENT_YAML_DIR = os.path.join(SCRIPT_DIR, "experiment-yaml")
 
 # --- Experiment constants ----------------------------------------------------
-STAGE_R1 = "chat-round-1"
-STAGE_R2 = "chat-round-2"
-ROUND_1_STAGE_IDS = ("pre-survey-1", STAGE_R1, "post-survey-1")
+STAGE_CHAT = "chat"
 
 
 COMPLETION_CODE = "C114KI20"
 DATA_FOLDER = "prolific_competition"
 
 
-# Lock for chat waiting room.
-CHAT_WAITING_ROOM_LOCK_MS = 15 * 1000
-
-
 # Topics
 TOPIC_FILES = [
-    "data_center_expansion",
-    "occupational_licensing_reciprocity",
-    "unilateralism",
-    "veteran_services_funding",
+    "9_synthetic_images",
+    "10_ai_development_pause",
+    "11_no_laptop_default",
+    "12_ai_outline_to_prose",
+    "13_data_center_moratorium",
+    "14_ai_content_monetization",
 ]
 
 TOPICS = {}

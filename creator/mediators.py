@@ -2,7 +2,7 @@ from pathlib import Path
 
 import deliberate_lab as dl
 
-from config import MEDIATOR_DEFAULT_FILE, MEDIATOR_POOL_DIR, STAGE_R1
+from config import MEDIATOR_DEFAULT_FILE, MEDIATOR_POOL_DIR
 from common import (
     load_yaml, substitute_tokens, replace_defaults, yaml_prompt_items,
     yaml_chat_settings, build_generation, build_structured_output,
@@ -23,30 +23,24 @@ def nickname_of(path) -> str:
     return nick
 
 
-# fixed (r1, r2) mediator pairings for the prolific run — no random pick
-# MEDIATOR_PAIRS_FIXED = [
-#     ("Constructive_Mediator - Yanwei Liu.yaml", "mediator - Do Won Kim.yaml"),
-#     ("mediator - rolly.yaml", "t4rsk1 - Blake Vente.yaml"),
-# ]
-
-MEDIATOR_PAIRS_FIXED = [
-    ("Constructive_Mediator - Yanwei Liu.yaml", "t4rsk1 - Blake Vente.yaml"),
+# one mediator per experiment, drawn from this pool
+MEDIATOR_POOL_FIXED = [
+    "Constructive_Mediator - Yanwei Liu.yaml",
+    "t4rsk1 - Blake Vente.yaml",
 ]
 
-def pick_mediator_pairs() -> tuple:
-    pairs = []
-    for name_a, name_b in MEDIATOR_PAIRS_FIXED:
-        a, b = Path(MEDIATOR_POOL_DIR) / name_a, Path(MEDIATOR_POOL_DIR) / name_b
-        for p in (a, b):
-            if not p.exists():
-                raise FileNotFoundError(p)
-        pairs.append((a, b))
-    pool = sorted({m for pair in pairs for m in pair})
-    return pool, pairs
+
+def mediator_pool() -> list:
+    pool = []
+    for name in MEDIATOR_POOL_FIXED:
+        path = Path(MEDIATOR_POOL_DIR) / name
+        if not path.exists():
+            raise FileNotFoundError(path)
+        pool.append(path)
+    return sorted(pool)
 
 
-def build_mediator(round_stage_id: str, yaml_path, topic: dict, stage_ids_in_order: list) -> dl.AgentMediatorTemplate:
-    round_label = "1" if round_stage_id == STAGE_R1 else "2"
+def build_mediator(chat_stage_id: str, yaml_path, topic: dict, stage_ids_in_order: list) -> dl.AgentMediatorTemplate:
     tpl = replace_defaults(load_yaml(yaml_path), load_yaml(MEDIATOR_DEFAULT_FILE))
     tpl = substitute_tokens(tpl, {
         "{topic_name}": f"Debate Topic: {topic['topic']}",
@@ -55,17 +49,17 @@ def build_mediator(round_stage_id: str, yaml_path, topic: dict, stage_ids_in_ord
 
     init_prompt = tpl.get("initialization_context_prompt")
     chat_prompt = dl.ChatPromptConfig(
-        id=round_stage_id,
+        id=chat_stage_id,
         type=dl.ChatStageType.chat,
         includeScaffoldingInPrompt=tpl["include_scaffolding_in_prompt"],
-        prompt=yaml_prompt_items(tpl, round_stage_id, stage_ids_in_order),
+        prompt=yaml_prompt_items(tpl, chat_stage_id, stage_ids_in_order),
         initializationContextPrompt=(
-            yaml_prompt_items({**tpl, "prompt": init_prompt}, round_stage_id, stage_ids_in_order)
+            yaml_prompt_items({**tpl, "prompt": init_prompt}, chat_stage_id, stage_ids_in_order)
             if init_prompt else None
         ),
         shouldRespondPrompt=yaml_prompt_items(
             {**tpl, "prompt": tpl.get("should_respond_prompt"), "context": tpl.get("should_respond_context")},
-            round_stage_id, stage_ids_in_order,
+            chat_stage_id, stage_ids_in_order,
         ),
         minParticipantMessagesBeforeResponding=tpl["min_participant_messages_before_responding"],
         concedeStrength=None,
@@ -75,15 +69,15 @@ def build_mediator(round_stage_id: str, yaml_path, topic: dict, stage_ids_in_ord
         numRetries=tpl["num_retries"],
     )
 
-    # Participants see a uniform per-round name; the submitter is traceable via
-    # the persona id and the run's CSV/log, never the chat display.
+    # Participants see a uniform name; the submitter is traceable via the
+    # persona id and the run's log, never the chat display.
     person = person_of(yaml_path)
-    display_name = f"Mediator (Round {round_label})"
+    display_name = "Mediator"
     persona_yaml = tpl["persona"]
     model_yaml = tpl["model"]
     return dl.AgentMediatorTemplate(
         persona=dl.MediatorPersona(
-            id=f"mediator-r{round_label}-{person.replace(' ', '-')}",
+            id=f"mediator-{person.replace(' ', '-')}",
             name=display_name,
             defaultProfile=dl.ParticipantProfileBase(
                 name=display_name,
@@ -95,5 +89,5 @@ def build_mediator(round_stage_id: str, yaml_path, topic: dict, stage_ids_in_ord
                 modelName=model_yaml["modelName"],
             ),
         ),
-        promptMap={round_stage_id: chat_prompt},
+        promptMap={chat_stage_id: chat_prompt},
     )

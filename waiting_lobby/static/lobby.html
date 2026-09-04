@@ -97,8 +97,8 @@
   <div id="none" class="hide">
     <span class="tag none">No session available</span>
     <h1>We could not match you</h1>
-    <p class="sub">The discussion needs at least two topics you have a view on, either for
-      or against. Your survey answers were neutral on too many topics, so we could not set
+    <p class="sub">The discussion needs at least one topic you have a view on, either for
+      or against. Your survey answers were neutral on every topic, so we could not set
       up a discussion for you.</p>
     <p class="sub" style="margin-top:12px">Please return your submission on Prolific. If you
       think this is a mistake, message the researcher.</p>
@@ -197,8 +197,8 @@ function render(s){
   $('d-tag').textContent = solo ? 'Ready to start' : 'Matched';
   $('d-title').textContent = solo ? 'Your session is ready' : 'You have been matched';
   $('d-sub').textContent = solo
-    ? 'No partner became available in time, so you will continue on your own. Your topics:'
-    : 'You have been paired with another participant. You will discuss these two topics:';
+    ? 'No partner became available in time, so you will continue on your own. Your topic:'
+    : 'You have been paired with another participant. You will discuss this topic:';
   $('d-topics').innerHTML = (m.topics || []).map(t => {
     const v = (s.responses || {})[t];
     const hint = v ? `<div class="a">Your answer: ${v} (${RATINGS[v] || ''})</div>` : '';
