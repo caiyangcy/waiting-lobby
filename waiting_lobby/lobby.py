@@ -18,6 +18,7 @@ class Lobby:
         self.lock = threading.RLock()
         self.participants = {}
         self.topic_counts = Counter()
+        self.next_id = 1
         self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="provision")
         self.load()
 
@@ -29,11 +30,13 @@ class Lobby:
             blob = json.load(f)
         self.participants = blob.get("participants", {})
         self.topic_counts = Counter(blob.get("topic_counts", {}))
+        self.next_id = blob.get("next_id", len(self.participants) + 1)
 
     def save(self):
         tmp = f"{STATE_PATH}.{os.getpid()}.{threading.get_ident()}.tmp"
         with open(tmp, "w") as f:
             json.dump({
+                "next_id": self.next_id,
                 "topic_counts": dict(self.topic_counts),
                 "participants": self.participants,
             }, f, indent=2)
@@ -45,15 +48,23 @@ class Lobby:
 
         self.participants = {}
         self.topic_counts = Counter()
+        self.next_id = 1
         print("[lobby] state file removed, lobby reset")
         self.save()
         return True
 
 
+    def new_id(self):
+        pid = f"p{self.next_id:03d}"
+        self.next_id += 1
+        return pid
+
     def join(self, pid, answers, order=None, reasons=None, meta=None, topic_ids=None):
         responses = self.canonicalize(answers, order, topic_ids)
         with self.lock:
             self.reset_if_file_gone()
+            if not pid:
+                pid = self.new_id()
             existing = self.participants.get(pid)
             if existing:
                 existing["responses"] = responses or existing["responses"]
@@ -198,7 +209,6 @@ class Lobby:
                         "experiment_id": result["experiment_id"],
                         "cohort_id": result["cohort_id"],
                         "topics": [LOBBY_TOPICS.get(t.lower(), t) for t in result["topics"]],
-                        "join_window_minutes": result["unlock_window_minutes"],
                     })
             self.save()
 

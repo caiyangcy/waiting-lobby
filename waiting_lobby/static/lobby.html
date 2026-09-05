@@ -80,7 +80,7 @@
     <p class="urgent hide" id="d-urgent"></p>
     <a class="btn" id="d-link" href="#" target="_blank" rel="noopener">Continue to the study</a>
     <div class="btn wait hide" id="d-wait">Setting up your session…</div>
-    <div class="foot"><span>Do not close this tab until you have continued.</span><code id="d-room"></code></div>
+    <div class="foot"><span>Do not close this tab until you have continued.</span></div>
   </div>
 
   <div id="failed" class="hide">
@@ -123,7 +123,7 @@ const RATINGS = {1:'Strongly disagree', 2:'Disagree', 3:'Moderately disagree', 4
 
 // PID + answers come from the Qualtrics end-of-survey redirect; cached so a
 // refresh keeps the participant in their place in the queue.
-const PID = (Q.get('PROLIFIC_PID') || Q.get('pid') || localStorage.pid || '').trim();
+let PID = (Q.get('PROLIFIC_PID') || Q.get('pid') || localStorage.pid || '').trim();
 let cfg = null, notified = false;
 
 function answersFromUrl(){
@@ -146,16 +146,21 @@ function orderFromUrl(){
 }
 
 async function boot(){
-  if (!PID) return fail('We could not read your Prolific ID from the link.');
-  localStorage.pid = PID;
   cfg = await (await fetch('/api/config')).json();
 
+  // The survey does not carry an id, so the lobby assigns one on the first
+  // join and the browser remembers it. Put it in the address bar too, so the
+  // link still works if it is reopened or moved to another tab.
   const answers = answersFromUrl();
   if (answers){
     const r = await fetch('/api/join', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({pid: PID, answers, order: orderFromUrl(), topic_ids: topicIdsFromUrl()})});
+      body: JSON.stringify({pid: PID || null, answers, order: orderFromUrl(), topic_ids: topicIdsFromUrl()})});
     if (!r.ok) return fail('We could not read your survey responses: ' + (await r.text()));
+    PID = (await r.json()).pid;
   }
+  if (!PID) return fail('We could not read your survey responses from the link.');
+  localStorage.pid = PID;
+  history.replaceState(null, '', '?pid=' + encodeURIComponent(PID));
   poll();
   setInterval(poll, (cfg.poll || 3) * 1000);
 }
@@ -177,9 +182,11 @@ function render(s){
     show('waiting');
     $('w-time').textContent = fmt(s.waited);
     $('w-pool').textContent = s.pool;
-    $('w-note').textContent = s.started
-      ? 'Looking for a partner. Most people are matched within a few minutes.'
-      : `Matching starts once ${s.threshold} participants have arrived.`;
+    const within = Math.max(1, Math.ceil((s.max_wait || 0) / 60));
+    $('w-note').textContent = (s.started
+      ? 'Looking for a partner.'
+      : `Matching starts once ${s.threshold} participants have arrived.`)
+      + ` You will be matched within ${within} minute${within === 1 ? '' : 's'}.`;
     document.title = 'Waiting… ' + fmt(s.waited);
     return;
   }
@@ -197,7 +204,7 @@ function render(s){
   $('d-tag').textContent = solo ? 'Ready to start' : 'Matched';
   $('d-title').textContent = solo ? 'Your session is ready' : 'You have been matched';
   $('d-sub').textContent = solo
-    ? 'No partner became available in time, so you will continue on your own. Your topic:'
+    ? ''
     : 'You have been paired with another participant. You will discuss this topic:';
   $('d-topics').innerHTML = (m.topics || []).map(t => {
     const v = (s.responses || {})[t];
@@ -210,11 +217,8 @@ function render(s){
   $('d-wait').classList.toggle('hide', status !== 'creating');
   $('d-link').href = m.link || '#';
 
-  const mins = m.join_window_minutes;
-  $('d-urgent').classList.toggle('hide', status !== 'ready' || !mins);
-  $('d-urgent').textContent = `Join now — your session closes in ${mins} minutes. `
-    + 'If you do not join in time you will not be able to take part.';
-  $('d-room').textContent = m.experiment_id || '';
+  $('d-urgent').classList.toggle('hide', status !== 'ready');
+  $('d-urgent').textContent = 'Please join as soon as possible.';
   document.title = solo ? 'Ready to start' : 'Partner found';
   show('done');
   ping();

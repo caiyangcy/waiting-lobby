@@ -37,8 +37,8 @@ def _chat_stage(stage_id: str, topic: dict, p1: str, p2: str,
             "minParticipants": 2,
             "waitForAllParticipants": False,
             "showParticipantProgress": True,
-            "maxWaitTimeMs": 10 * 60 * 1000,
-            "agentJoinTimeMs": agent_join_ms if agent_join_ms is not None else 9 * 60 * 1000,
+            "maxWaitTimeMs": 5 * 60 * 1000,
+            "agentJoinTimeMs": agent_join_ms if agent_join_ms is not None else 4 * 60 * 1000,
             "lockCohortAtTwoParticipants": False,
             "waitStageHasTimer": True,
             "pIdToAgentId": _pid_to_agent_id(p1, p2),
@@ -48,6 +48,23 @@ def _chat_stage(stage_id: str, topic: dict, p1: str, p2: str,
         requireFullTime=True,
         # numUtterances=20,
     )
+
+
+def _perspective_questions(reasonable_id: str, friendship_id: str) -> list:
+    return [
+        dl.ScaleSurveyQuestion(
+            id=reasonable_id, kind="scale",
+            questionTitle="How reasonable is it for someone to hold the opposing view on this statement?",
+            lowerValue=1, lowerText="Not at all reasonable",
+            upperValue=7, upperText="Entirely reasonable",
+        ),
+        dl.ScaleSurveyQuestion(
+            id=friendship_id, kind="scale",
+            questionTitle="How easily could you be friends with someone who holds the opposing view on this statement?",
+            lowerValue=1, lowerText="Not at all easily",
+            upperValue=7, upperText="Very easily",
+        ),
+    ]
 
 
 def _presurvey_stage(stage_id: str, topic: dict, p1: str, p2: str) -> dl.SurveyStageConfig:
@@ -80,6 +97,7 @@ def _presurvey_stage(stage_id: str, topic: dict, p1: str, p2: str) -> dl.SurveyS
                 id="pre_q1.5", kind="text",
                 questionTitle="Briefly describe the main reasons behind your view.",
             ),
+            *_perspective_questions("pre_q2_reasonable", "pre_q3_friendship"),
         ],
     )
 
@@ -153,6 +171,7 @@ def _post_survey_questions(topic: dict) -> list:
             id="q9", kind="text",
             questionTitle="Overall, how satisfied were you with the conversation in terms of helpfulness, constructiveness, fairness, and overall quality?",
         ),
+        *_perspective_questions("q10_reasonable", "q11_friendship"),
     ]
 
 

@@ -1,4 +1,3 @@
-import datetime
 import hashlib
 import json
 import random
@@ -18,9 +17,6 @@ import create_experiments as ce
 random.seed()
 
 MEDIATOR_POOL = mediator_pool()
-
-UNLOCK_DELAY_MINUTES = 0
-UNLOCK_WINDOW_MINUTES = 10
 
 AGENT_JOIN_IMMEDIATE_MS = 3 * 1000
 
@@ -70,11 +66,6 @@ def _pick_topic(names: list) -> dict:
 
 def _pick_mediator():
     return random.choice(MEDIATOR_POOL)
-
-
-def _unlock_window() -> tuple:
-    start = datetime.datetime.now() + datetime.timedelta(minutes=UNLOCK_DELAY_MINUTES)
-    return start, int(start.timestamp() * 1000), int(UNLOCK_WINDOW_MINUTES * 60 * 1000)
 
 
 def build_agent_template(pid: str, answers: dict, topic: dict, mediator_yaml):
@@ -148,10 +139,6 @@ def build_agent_template(pid: str, answers: dict, topic: dict, mediator_yaml):
 
 
 def _publish(template, cohort_alias: str, pids: list) -> dict:
-    start, unlock_ms, window_ms = _unlock_window()
-    template.experiment.unlockTimeMs = unlock_ms
-    template.experiment.unlockDurationMs = window_ms
-
     result = client.create_experiment(template=template)
     exp_id = result["experiment"]["id"]
     exp_data = client.export_experiment(experiment_id=exp_id)
@@ -165,8 +152,6 @@ def _publish(template, cohort_alias: str, pids: list) -> dict:
         "cohort_id": cohort_id,
         "url": base_url,
         "urls": {pid: f"{base_url}?PROLIFIC_PID={pid}" for pid in pids},
-        "unlock_time": start.isoformat(),
-        "unlock_window_minutes": UNLOCK_WINDOW_MINUTES,
     }
 
 

@@ -16,7 +16,7 @@ LOBBY = Lobby()
 
 
 class JoinRequest(BaseModel):
-    pid: str
+    pid: str | None = None
     answers: list[int]
     order: list[int] | None = None
     topic_ids: list[int] | None = None
@@ -39,7 +39,7 @@ async def start_matcher():
 
 @app.post("/api/join")
 def api_join(req: JoinRequest):
-    pid = req.pid.strip()
+    pid = (req.pid or "").strip()
     n = len(config.TOPICS)
     if len(req.answers) != n:
         raise HTTPException(400, f"expected {n} answers, got {len(req.answers)}")
@@ -52,8 +52,8 @@ def api_join(req: JoinRequest):
     if sorted(labels) != list(range(1, n + 1)):
         raise HTTPException(400, f"t1..tN must be each of 1..{n} exactly once, got {labels}")
 
-    LOBBY.join(pid, req.answers, req.order, req.reasons, req.meta, req.topic_ids)
-    return LOBBY.status(pid)
+    rec = LOBBY.join(pid, req.answers, req.order, req.reasons, req.meta, req.topic_ids)
+    return LOBBY.status(rec["id"])
 
 
 @app.get("/api/status")
