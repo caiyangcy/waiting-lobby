@@ -19,6 +19,7 @@ class Lobby:
         self.participants = {}
         self.topic_counts = Counter()
         self.next_id = 1
+        self.has_started = False
         self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="provision")
         self.load()
 
@@ -31,12 +32,14 @@ class Lobby:
         self.participants = blob.get("participants", {})
         self.topic_counts = Counter(blob.get("topic_counts", {}))
         self.next_id = blob.get("next_id", len(self.participants) + 1)
+        self.has_started = blob.get("has_started", False)
 
     def save(self):
         tmp = f"{STATE_PATH}.{os.getpid()}.{threading.get_ident()}.tmp"
         with open(tmp, "w") as f:
             json.dump({
                 "next_id": self.next_id,
+                "has_started": self.has_started,
                 "topic_counts": dict(self.topic_counts),
                 "participants": self.participants,
             }, f, indent=2)
@@ -49,6 +52,7 @@ class Lobby:
         self.participants = {}
         self.topic_counts = Counter()
         self.next_id = 1
+        self.has_started = False
         print("[lobby] state file removed, lobby reset")
         self.save()
         return True
@@ -136,7 +140,9 @@ class Lobby:
             return out
 
     def started(self):
-        return self.n_waiting() >= config.START_THRESHOLD
+        # a starting gun, not a running condition: once the lobby has filled up
+        # once, keep matching whoever is waiting, down to the last pair
+        return self.has_started
 
     def tick(self):
         with self.lock:
@@ -144,7 +150,11 @@ class Lobby:
             now = time.time()
             paired, timed_out = [], []
 
-            if self.started():
+            if not self.has_started and self.n_waiting() >= config.START_THRESHOLD:
+                self.has_started = True
+                print(f"[lobby] {config.START_THRESHOLD} waiting, matching from now on")
+
+            if self.has_started:
                 pool = self.waiting_pool()
                 waits = {p["id"]: now - p["joined_at"] for p in pool}
                 matches, _ = matching.match_pool(pool, self.topic_counts, waits)

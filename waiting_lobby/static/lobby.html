@@ -145,29 +145,50 @@ function orderFromUrl(){
   try { return JSON.parse(decodeURIComponent(raw)); } catch { return null; }
 }
 
+// The survey does not carry an id, so the lobby assigns one on the first join.
+// The browser keeps the id and the answers: the id so a refresh returns to the
+// same place in the queue, the answers so the participant can register again if
+// the lobby has been restarted with a clean state file.
+async function join(answers, ids){
+  const r = await fetch('/api/join', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({pid: PID || null, answers, topic_ids: ids})});
+  if (!r.ok) return fail('We could not read your survey responses: ' + (await r.text()));
+  PID = (await r.json()).pid;
+  localStorage.pid = PID;
+  localStorage.answers = JSON.stringify(answers);
+  localStorage.topic_ids = JSON.stringify(ids);
+  history.replaceState(null, '', '?pid=' + encodeURIComponent(PID));
+  return true;
+}
+
+function savedAnswers(){
+  try {
+    const a = JSON.parse(localStorage.answers || 'null');
+    const t = JSON.parse(localStorage.topic_ids || 'null');
+    return a && t ? [a, t] : null;
+  } catch { return null; }
+}
+
 async function boot(){
   cfg = await (await fetch('/api/config')).json();
 
-  // The survey does not carry an id, so the lobby assigns one on the first
-  // join and the browser remembers it. Put it in the address bar too, so the
-  // link still works if it is reopened or moved to another tab.
   const answers = answersFromUrl();
-  if (answers){
-    const r = await fetch('/api/join', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({pid: PID || null, answers, order: orderFromUrl(), topic_ids: topicIdsFromUrl()})});
-    if (!r.ok) return fail('We could not read your survey responses: ' + (await r.text()));
-    PID = (await r.json()).pid;
-  }
+  if (answers && !await join(answers, topicIdsFromUrl() || orderFromUrl())) return;
   if (!PID) return fail('We could not read your survey responses from the link.');
-  localStorage.pid = PID;
-  history.replaceState(null, '', '?pid=' + encodeURIComponent(PID));
   poll();
   setInterval(poll, (cfg.poll || 3) * 1000);
 }
 
 async function poll(){
   const r = await fetch('/api/status?pid=' + encodeURIComponent(PID));
-  if (r.status === 404) return fail('We have no survey responses on file for you.');
+  if (r.status === 404){
+    // The lobby no longer knows this id — it was restarted with a clean state
+    // file. Register again from the answers the browser kept.
+    const saved = savedAnswers();
+    if (!saved) return fail('We have no survey responses on file for you.');
+    PID = '';
+    return void await join(saved[0], saved[1]);
+  }
   if (!r.ok) return;
   render(await r.json());
 }
