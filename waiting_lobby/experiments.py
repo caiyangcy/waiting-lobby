@@ -1,3 +1,4 @@
+import itertools
 import json
 import os
 import shutil
@@ -6,6 +7,10 @@ import subprocess
 import config
 
 CREATOR_SCRIPT = "lobby_api.py"
+
+# Hand each experiment a different API key, so a burst of matches is spread over
+# the whole key list instead of hammering one. next() on a count() is atomic.
+_key_index = itertools.count()
 
 
 def call_creator(request, timeout=120):
@@ -18,6 +23,7 @@ def call_creator(request, timeout=120):
     proc = subprocess.run(
         [config.CREATOR_PYTHON, CREATOR_SCRIPT],
         cwd=config.CREATOR_DIR,
+        env={**os.environ, "DL_KEY_INDEX": str(next(_key_index))},
         input=json.dumps(request),
         capture_output=True,
         text=True,

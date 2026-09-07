@@ -25,9 +25,10 @@ Keep the two folders as siblings and `LOBBY_CREATOR_DIR` resolves on its own.
 
     python3.12 -m venv .venv
     .venv/bin/pip install -r requirements.txt
-    cp waiting_lobby/.env.example waiting_lobby/.env
+    cp .env.example .env
 
 Set `LOBBY_CREATOR_PYTHON` in `.env` to the absolute path of `.venv/bin/python`.
+One `.env` at the repo root serves both folders.
 Python 3.12 or newer is required.
 
 `deliberate-lab` installs from CornellNLP/TrAuSt, which is private, so the install
@@ -37,9 +38,15 @@ needs git credentials for it. On a host without them, use a token:
 
 The commit is pinned in `requirements.txt`. Bump it deliberately, not mid-study.
 
-The API key is read from the environment:
+API keys go in the same `.env`. Rate limits are per key, so list every key you
+have and each experiment will use a different one:
 
-    export DL_API_KEY=dlb_live_...
+    DL_API_KEY=dlb_live_...
+    DL_BACKUP_KEY_1=dlb_live_...
+    DL_BACKUP_KEY_2=dlb_live_...
+
+Only `DL_API_KEY` is required. `.env` is gitignored, so it does not travel with
+the repo — copy it to the server by hand.
 
 ## Run
 
@@ -56,7 +63,7 @@ Deleting `lobby_state.json` resets the lobby.
 
 ## Settings
 
-`waiting_lobby/config.py`, overridable in `.env`:
+`waiting_lobby/config.py`, overridable in the root `.env`:
 
     LOBBY_THRESHOLD    participants to wait for before matching (10)
     LOBBY_MAX_WAIT     seconds before falling back to an agent (600)

@@ -2,6 +2,11 @@ import os
 
 import deliberate_lab as dl
 import yaml
+from dotenv import load_dotenv
+
+# one .env at the repo root, so the creator works whether it is launched by the
+# lobby or run on its own
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
 
 # --- Endpoints ---------------------------------------------------------------
 BASE_URL = "https://us-central1-traust-491612.cloudfunctions.net/api/v1"
@@ -10,7 +15,20 @@ BASE_URL = "https://us-central1-traust-491612.cloudfunctions.net/api/v1"
 FRONTEND_BASE = "https://convoarena.infosci.cornell.edu"
 # FRONTEND_BASE = "https://localhost:4201"
 
-API_KEY = os.environ["DL_API_KEY"]
+# Rate limits are per key, so spread the load across every key we have rather
+# than retrying on 429. The lobby runs one of these per experiment and passes a
+# different DL_KEY_INDEX each time, so consecutive experiments use different
+# keys. Same layout as TrAuSt-util/toolkit/config.py.
+API_KEYS = list(dict.fromkeys(k for k in (
+    os.environ.get("DL_API_KEY"),
+    os.environ.get("DL_PRIMARY_KEY"),
+    *(os.environ.get(f"DL_BACKUP_KEY_{i}") for i in range(1, 16)),
+) if k))
+
+if not API_KEYS:
+    raise RuntimeError("no API key: set DL_API_KEY (and optionally DL_BACKUP_KEY_1..15)")
+
+API_KEY = API_KEYS[int(os.environ.get("DL_KEY_INDEX", 0)) % len(API_KEYS)]
 
 
 client = dl.Client(base_url=BASE_URL, api_key=API_KEY)
