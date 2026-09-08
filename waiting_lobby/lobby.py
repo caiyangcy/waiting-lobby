@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 import threading
 import time
 from collections import Counter
@@ -18,7 +19,6 @@ class Lobby:
         self.lock = threading.RLock()
         self.participants = {}
         self.topic_counts = Counter()
-        self.next_id = 1
         self.has_started = False
         self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="provision")
         self.load()
@@ -31,14 +31,12 @@ class Lobby:
             blob = json.load(f)
         self.participants = blob.get("participants", {})
         self.topic_counts = Counter(blob.get("topic_counts", {}))
-        self.next_id = blob.get("next_id", len(self.participants) + 1)
         self.has_started = blob.get("has_started", False)
 
     def save(self):
         tmp = f"{STATE_PATH}.{os.getpid()}.{threading.get_ident()}.tmp"
         with open(tmp, "w") as f:
             json.dump({
-                "next_id": self.next_id,
                 "has_started": self.has_started,
                 "topic_counts": dict(self.topic_counts),
                 "participants": self.participants,
@@ -51,7 +49,6 @@ class Lobby:
 
         self.participants = {}
         self.topic_counts = Counter()
-        self.next_id = 1
         self.has_started = False
         print("[lobby] state file removed, lobby reset")
         self.save()
@@ -59,9 +56,13 @@ class Lobby:
 
 
     def new_id(self):
-        pid = f"p{self.next_id:03d}"
-        self.next_id += 1
-        return pid
+        # random rather than sequential: deleting the state file restarts the
+        # lobby, and a fresh id must never collide with one a browser is still
+        # holding from before. Called under the lock, so the check is safe.
+        while True:
+            pid = secrets.token_hex(4)
+            if pid not in self.participants:
+                return pid
 
     def join(self, pid, answers, order=None, reasons=None, meta=None, topic_ids=None):
         responses = self.canonicalize(answers, order, topic_ids)
