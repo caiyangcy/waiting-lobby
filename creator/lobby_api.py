@@ -57,7 +57,7 @@ def sample_opposite_rating(human_rating: int) -> int:
         return random.randint(1, NEUTRAL - 1)
     if human_rating < NEUTRAL:
         return random.randint(NEUTRAL + 1, 7)
-    raise ValueError(f"neutral rating {human_rating} has no opposite side")
+    return random.choice([1, 2, 3, 5, 6, 7])
 
 
 def _pick_topic(names: list) -> dict:

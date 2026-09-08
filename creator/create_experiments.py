@@ -37,8 +37,8 @@ def _chat_stage(stage_id: str, topic: dict, p1: str, p2: str,
             "minParticipants": 2,
             "waitForAllParticipants": False,
             "showParticipantProgress": True,
-            "maxWaitTimeMs": 5 * 60 * 1000,
-            "agentJoinTimeMs": agent_join_ms if agent_join_ms is not None else 4 * 60 * 1000,
+            "maxWaitTimeMs": 2 * 60 * 1000,
+            "agentJoinTimeMs": agent_join_ms if agent_join_ms is not None else 1 * 60 * 1000,
             "lockCohortAtTwoParticipants": False,
             "waitStageHasTimer": True,
             "pIdToAgentId": _pid_to_agent_id(p1, p2),
@@ -129,7 +129,7 @@ def _post_survey_questions(topic: dict) -> list:
         
         dl.MultipleChoiceSurveyQuestion(
             id="q3", kind="mc",
-            questionTitle="Do you think the discussion changed the way your participant's view?",
+            questionTitle="Do you think the discussion changed the way your partner sees the statement?",
             options=[
                 dl.MultipleChoiceItem(id="no", imageId="", text="Not at all. Their view did not change."),
                 dl.MultipleChoiceItem(id="maybe", imageId="", text="Somewhat. Their view changed a little, but they are still leaning the same way."),

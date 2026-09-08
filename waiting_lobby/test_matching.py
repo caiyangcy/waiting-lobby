@@ -58,8 +58,10 @@ def main():
 
     n = config.NEUTRAL_VALUE
     all_neutral = dict.fromkeys(config.TOPICS, n)
-    assert len(matching.non_neutral_topics(all_neutral)) < config.TOPICS_PER_PAIR, "all-neutral should be unplaceable"
-    assert matching.agent_topics(all_neutral) == [], "all-neutral should get no agent topics"
+    assert matching.non_neutral_topics(all_neutral) == [], "all-neutral has no side on anything"
+    picked_neutral = matching.agent_topics(all_neutral)
+    assert len(picked_neutral) == config.TOPICS_PER_PAIR, picked_neutral
+    assert picked_neutral[0] in config.TOPICS, "all-neutral should still get a topic for an agent"
 
     one_opinion = dict(all_neutral); one_opinion[config.TOPICS[0]] = 7
     assert len(matching.non_neutral_topics(one_opinion)) >= config.TOPICS_PER_PAIR, "one non-neutral topic is enough"
@@ -74,9 +76,12 @@ def main():
 
     lob0 = fresh_lobby()
     rec = lob0.join("neutral_guy", [n] * len(config.TOPICS))
-    assert rec["state"] == "unmatchable", rec["state"]
-    assert lob0.n_waiting() == 0, "unmatchable participant should not fill the lobby"
-    print("unmatchable arrival ok")
+    assert rec["state"] == "waiting", rec["state"]
+    lob0.tick()
+    rec = lob0.participants["neutral_guy"]
+    assert rec["state"] == "solo", rec["state"]
+    assert len(rec["match"]["topics"]) == config.TOPICS_PER_PAIR, rec["match"]
+    print("all-neutral arrival goes straight to an agent:", rec["match"]["topics"])
 
     lob = fresh_lobby()
     for i, p in enumerate(make_pool(config.START_THRESHOLD, neutral_free=True)):

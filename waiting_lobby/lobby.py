@@ -75,23 +75,22 @@ class Lobby:
                 existing["responses"] = responses or existing["responses"]
                 self.save()
                 return existing
+            # Neutral on everything means no human can be an opposing partner,
+            # but an agent still can, so they join like anyone else.
             usable = matching.non_neutral_topics(responses)
-            placeable = len(usable) >= config.TOPICS_PER_PAIR
             rec = {
                 "id": pid,
                 "responses": responses,
                 "reasons": reasons or {},
                 "meta": meta or {},
-                "state": "waiting" if placeable else "unmatchable",
-                "reason": None if placeable else f"neutral on all but {len(usable)} topic(s) on arrival",
+                "state": "waiting",
+                "reason": None,
                 "joined_at": time.time(),
                 "match": None,
             }
             self.participants[pid] = rec
-            if placeable:
-                print(f"[lobby] {pid} joined ({self.n_waiting()} waiting)")
-            else:
-                print(f"[lobby] {pid} cannot be placed: {rec['reason']}")
+            note = "" if usable else " (neutral on every topic, agent only)"
+            print(f"[lobby] {pid} joined ({self.n_waiting()} waiting){note}")
             self.save()
             return rec
 
@@ -179,7 +178,10 @@ class Lobby:
                     self.workers.submit(self.provision_pair, m["p1"], m["p2"], topics)
 
             for p in self.waiting_pool():
-                if now - p["joined_at"] < config.MAX_WAIT_SECONDS:
+                # No non-neutral topic means no human partner is ever possible,
+                # so there is nothing to gain by making them wait it out.
+                never_pairable = not matching.non_neutral_topics(p["responses"])
+                if not never_pairable and now - p["joined_at"] < config.MAX_WAIT_SECONDS:
                     continue
                 topics = matching.agent_topics(p["responses"], self.topic_counts)
                 if not topics:
@@ -198,7 +200,8 @@ class Lobby:
                 for t in topics:
                     self.topic_counts[t] += 1
                 timed_out.append(p["id"])
-                print(f"[lobby] {p['id']} timed out after {config.MAX_WAIT_SECONDS}s -> agent on {topics}")
+                why = "neutral on every topic" if never_pairable else f"waited {config.MAX_WAIT_SECONDS}s"
+                print(f"[lobby] {p['id']} {why} -> agent on {topics}")
                 self.workers.submit(self.provision_agent, p["id"], topics)
 
             if paired or timed_out:

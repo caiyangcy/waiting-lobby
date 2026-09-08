@@ -105,6 +105,11 @@ def agent_topics(responses, topic_counts=None):
     topic_counts = Counter(topic_counts or {})
     usable = non_neutral_topics(responses)
     if len(usable) < config.TOPICS_PER_PAIR:
-        return []
+        # neutral on everything, so no side to put them on. Give them the
+        # least-used topics instead and let the agent take a random stance.
+        fewest = min(topic_counts[t] for t in config.TOPICS)
+        spare = [t for t in config.TOPICS if topic_counts[t] == fewest]
+        random.shuffle(spare)
+        usable = usable + [t for t in spare if t not in usable]
     usable.sort(key=lambda t: (topic_counts[t], -abs(responses[t] - config.NEUTRAL_VALUE)))
     return usable[:config.TOPICS_PER_PAIR]
