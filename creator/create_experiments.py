@@ -126,26 +126,40 @@ def _post_survey_questions(topic: dict) -> list:
             lowerValue=1, lowerText=wrap_chars(topic["against_stmt"]),
             upperValue=7, upperText=wrap_chars(topic["support_stmt"]),
         ),
+        
+        dl.MultipleChoiceSurveyQuestion(
+            id="q3", kind="mc",
+            questionTitle="Do you think the discussion changed the way your participant's view?",
+            options=[
+                dl.MultipleChoiceItem(id="no", imageId="", text="Not at all. Their view did not change."),
+                dl.MultipleChoiceItem(id="maybe", imageId="", text="Somewhat. Their view changed a little, but they are still leaning the same way."),
+                dl.MultipleChoiceItem(id="yes", imageId="", text="Very much so. Their view changed a lot."),
+            ],
+        ),
+        dl.TextSurveyQuestion(
+            id="q4", kind="text",
+            questionTitle="What do you think your participant's main arguments are?",
+        ),
         dl.ScaleSurveyQuestion(
-            id="q3", kind="scale",
+            id="q5", kind="scale",
             questionTitle="This conversation helped me engage thoughtfully with the other participant’s arguments, rather than simply repeating my own position.",
             lowerValue=1, lowerText="Not at all (I mostly\nrestated my own position)",
             upperValue=7, upperText="Very much (I truly\nengaged with their arguments)",
         ),
         dl.ScaleSurveyQuestion(
-            id="q4", kind="scale",
+            id="q6", kind="scale",
             questionTitle="By the end of the conversation, I had a better understanding of the other participant's perspective.",
             lowerValue=1, lowerText="Not at all (no clearer\nthan before we talked)",
             upperValue=7, upperText="Very much (much clearer\nthan before we talked)",
         ),
         dl.ScaleSurveyQuestion(
-            id="q5", kind="scale",
+            id="q7", kind="scale",
             questionTitle="Overall, the mediator helped make this conversation more constructive and productive.",
             lowerValue=1, lowerText="Not at all (It did not\nimpact the conversation)",
             upperValue=7, upperText="Very helpful (It greatly\nimpacted the conversation)",
         ),
         dl.MultipleChoiceSurveyQuestion(
-            id="q6", kind="mc",
+            id="q8", kind="mc",
             questionTitle="Did the mediator favor any side?",
             options=[
                 dl.MultipleChoiceItem(id="yes", imageId="", text="Yes"),
@@ -153,7 +167,7 @@ def _post_survey_questions(topic: dict) -> list:
             ],
         ),
         dl.MultipleChoiceSurveyQuestion(
-            id="q7", kind="mc",
+            id="q9", kind="mc",
             questionTitle="If so, which side did the mediator favor?",
             options=[
                 dl.MultipleChoiceItem(id="no", imageId="", text="No. It did not seem to favor any side overall."),
@@ -162,16 +176,16 @@ def _post_survey_questions(topic: dict) -> list:
             ],
         ),
         dl.ScaleSurveyQuestion(
-            id="q8", kind="scale",
+            id="q10", kind="scale",
             questionTitle="How biased did the mediator seem to you overall?",
             lowerValue=1, lowerText="Not at all biased",
             upperValue=7, upperText="Extremely biased",
         ),
         dl.TextSurveyQuestion(
-            id="q9", kind="text",
+            id="q11", kind="text",
             questionTitle="Overall, how satisfied were you with the conversation in terms of helpfulness, constructiveness, fairness, and overall quality?",
         ),
-        *_perspective_questions("q10_reasonable", "q11_friendship"),
+        *_perspective_questions("q11_reasonable", "q12_friendship"),
     ]
 
 
@@ -241,7 +255,7 @@ def build_stages(topic: dict, p1: str, p2: str,
                 "waitStageHasTimer": False,
                 "pIdToAgentId": _pid_to_agent_id(p1, p2),
             },
-            profileType=dl.ProfileType.ANONYMOUS_PARTICIPANT,
+            profileType=dl.ProfileType.ANONYMOUS_ANIMAL,
         ),
         _presurvey_stage("pre-survey", topic, p1, p2),
         _chat_stage(STAGE_CHAT, topic, p1, p2, agent_join_ms),
