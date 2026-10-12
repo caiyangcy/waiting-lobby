@@ -117,7 +117,7 @@ def build_agent_template(pid: str, answers: dict, topic: dict, mediator_yaml):
                 botProtection=True,
             ),
             prolificConfig=dl.ProlificConfig(
-                enableProlificIntegration=True,
+                enableProlificIntegration=False,
                 defaultRedirectCode=f"{COMPLETION_CODE}",
                 attentionFailRedirectCode="",
                 bootedRedirectCode="",
