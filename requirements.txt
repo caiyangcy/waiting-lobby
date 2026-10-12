@@ -5,4 +5,4 @@ python-dotenv==1.2.3
 pydantic==2.13.4
 requests==2.34.2
 PyYAML==6.0.3
-deliberate-lab @ git+https://github.com/CornellNLP/TrAuSt.git@4498df8e06dbc61ab67773a11e79ed380d186b62#subdirectory=scripts
+deliberate-lab @ git+https://github.com/CornellNLP/TrAuSt.git@4174524d252fa1d22d9e31fc0a0b57d463e51a8d#subdirectory=scripts

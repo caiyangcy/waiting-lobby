@@ -86,6 +86,7 @@ def yaml_chat_settings(tpl: dict) -> dl.AgentChatSettings:
         canSelfTriggerCalls=chat_settings["can_self_trigger_calls"],
         initialMessage=chat_settings["initial_message"],
         wordsPerMinute=chat_settings["words_per_minute"],
+        concedeStrength=tpl.get("concede_strength") or 0,
     )
 
 
@@ -110,11 +111,13 @@ def build_structured_output(tpl: dict) -> dl.ChatMediatorStructuredOutputConfig:
         )
         for name, field in config["schema"].items()
     ]
-    return dl.ChatMediatorStructuredOutputConfig(
+    should_respond = config.get("should_respond_field")
+    cls = dl.AgentParticipantStructuredOutputConfig if should_respond else dl.ChatMediatorStructuredOutputConfig
+    return cls(
         enabled=config["enabled"],
         type=dl.StructuredOutputType.JSON_SCHEMA,
         appendToPrompt=config["append_to_prompt"],
-        shouldRespondField=config.get("should_respond_field"),
+        **({"shouldRespondField": should_respond} if should_respond else {}),
         messageField=config["message_field"],
         explanationField=config["explanation_field"],
         readyToEndField=config["ready_to_end_field"],

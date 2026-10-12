@@ -3,7 +3,7 @@ import random
 
 import deliberate_lab as dl
 
-from config import AGENT_TEMPLATE_FILE, STAGE_CHAT
+from config import AGENT_TEMPLATE_FILE, STAGE_CHAT, MODE, ASSISTANT_ID
 from common import (
     load_yaml, yaml_prompt_items, yaml_chat_settings,
     build_generation, build_structured_output,
@@ -51,7 +51,7 @@ def _fill_agent_stance(tpl: dict, topic: dict, rating: int) -> tuple:
     for item in tpl.get("prompt", []):
         if item.get("type") == "TEXT":
             item["text"] = _substitute(item["text"])
-    for key in ("human_style_prompt", "should_concede_prompt", "thought_prompt",
+    for key in ("human_style_prompt", "should_concede_prompt", "thought_prompt", "persona_prompt", "character",
                 "post_survey_prompt", "pre_survey_prompt", "agent_config"):
         if tpl.get(key):
             tpl[key] = _substitute(tpl[key])
@@ -81,34 +81,41 @@ def _agent_chat_prompt(tpl: dict, stage_id: str, stage_ids_in_order: list) -> dl
         id=stage_id,
         type=dl.ChatStageType.chat,
         includeScaffoldingInPrompt=tpl["include_scaffolding_in_prompt"],
-        concedeStrength=tpl["concede_strength"],
-        shouldConcedePrompt=[
-            dl.TextPromptItem(type="TEXT", text=tpl["should_concede_prompt"]),
-            stage_display(),
-        ],
         thoughtPrompt=[
             dl.TextPromptItem(type="TEXT", text=tpl["thought_prompt"]),
             stage_display(),
         ],
-        prompt=[
-            *yaml_prompt_items(tpl, stage_id, stage_ids_in_order),
-            *_stance_context_items(tpl),
-            dl.TextPromptItem(type="TEXT", text=tpl["human_style_prompt"]),
+        characterPrompt=[
+            dl.TextPromptItem(type="TEXT", text=tpl["persona_prompt"]),
+            stage_display(),
         ],
+        prompt={
+            "concede": [
+                dl.TextPromptItem(type="TEXT", text=tpl["should_concede_prompt"]),
+                stage_display(),
+            ],
+            "message": [
+                *yaml_prompt_items(tpl, stage_id, stage_ids_in_order),
+                *_stance_context_items(tpl),
+                dl.TextPromptItem(type="TEXT", text=tpl["human_style_prompt"]),
+                dl.PromptOutputPromptItem(type="PROMPT_OUTPUT", promptId="concede"),
+                dl.CharacterContextPromptItem(type="CHARACTER_CONTEXT", stageIds=[stage_id]),
+                dl.ThoughtHistoryContextPromptItem(type="THOUGHT_HISTORY_CONTEXT", stageIds=[stage_id]),
+            ],
+        },
+        order={"1": ["concede"], "2": ["message"]},
         shouldRespondPrompt=None,
         minParticipantMessagesBeforeResponding=tpl["min_participant_messages_before_responding"],
         structuredOutputConfig=build_structured_output(tpl),
         generationConfig=build_generation(tpl, "chat_generation"),
         chatSettings=yaml_chat_settings(tpl),
         numRetries=tpl["num_retries"],
-        includeThoughtHistory=[stage_id],
-        includePersona=[stage_id],
     )
 
 
 def _agent_survey_prompt(tpl: dict, stage_id: str, stage_ids_in_order: list,
                          survey_prompt_key: str, gen_key: str,
-                         persona_stages: list = None, thought_stages: list = None) -> dl.GenericPromptConfig:
+                         persona_stages: list = [], thought_stages: list = []) -> dl.GenericPromptConfig:
     extra = []
     if tpl.get(survey_prompt_key):
         extra.append(dl.TextPromptItem(type="TEXT", text=tpl[survey_prompt_key]))
@@ -117,15 +124,16 @@ def _agent_survey_prompt(tpl: dict, stage_id: str, stage_ids_in_order: list,
         type=dl.StageKind.survey,
         includeScaffoldingInPrompt=True,
         includeConcessionInPrompt=True,
-        prompt=[
+        prompt={"default": [
             *yaml_prompt_items(tpl, stage_id, stage_ids_in_order),
             *_stance_context_items(tpl),
             *extra,
-        ],
+            dl.CharacterContextPromptItem(type="CHARACTER_CONTEXT", stageIds=persona_stages),
+            dl.ThoughtHistoryContextPromptItem(type="THOUGHT_HISTORY_CONTEXT", stageIds=thought_stages),
+        ]},
+        order={"1": ["default"]},
         generationConfig=build_generation(tpl, gen_key),
         numRetries=tpl["num_retries"],
-        includePersona=persona_stages,
-        includeThoughtHistory=thought_stages,
     )
 
 
@@ -139,14 +147,15 @@ def _post_experiment_survey_prompt(base: dict, topic: dict,
         type=dl.StageKind.survey,
         includeScaffoldingInPrompt=True,
         includeConcessionInPrompt=True,
-        prompt=[
+        prompt={"default": [
             *yaml_prompt_items(base, "post-experiment-survey", stage_ids_in_order),
             dl.TextPromptItem(type="TEXT", text=text),
-        ],
+            dl.CharacterContextPromptItem(type="CHARACTER_CONTEXT", stageIds=[STAGE_CHAT]),
+            dl.ThoughtHistoryContextPromptItem(type="THOUGHT_HISTORY_CONTEXT", stageIds=[STAGE_CHAT]),
+        ]},
+        order={"1": ["default"]},
         generationConfig=build_generation(base, "post_survey_generation"),
         numRetries=base["num_retries"],
-        includePersona=[STAGE_CHAT],
-        includeThoughtHistory=[STAGE_CHAT],
     )
 
 
@@ -157,7 +166,7 @@ def build_agent_participant(agent_id: str, answers: dict, topic: dict,
 
     prompt_map = {
         "pre-survey": _agent_survey_prompt(tpl, "pre-survey", stage_ids_in_order, "pre_survey_prompt", "pre_survey_generation",
-                                           persona_stages=[], thought_stages=None),
+                                           persona_stages=[], thought_stages=[]),
         STAGE_CHAT: _agent_chat_prompt(tpl, STAGE_CHAT, stage_ids_in_order),
         "post-survey": _agent_survey_prompt(tpl, "post-survey", stage_ids_in_order, "post_survey_prompt", "post_survey_generation",
                                             persona_stages=[STAGE_CHAT], thought_stages=[STAGE_CHAT]),
@@ -178,6 +187,11 @@ def build_agent_participant(agent_id: str, answers: dict, topic: dict,
                 apiType=getattr(dl.ApiKeyType, model_yaml["apiType"]),
                 modelName=model_yaml["modelName"],
             ),
+            # starting persona; a backup agent joins via pIdToAgentId, which reads it from here,
+            # and lobby_api.agent_config passes it on for the solo-session agent
+            character={STAGE_CHAT: tpl["character"]},
+            # private: the agent gets the same assistant as the human it stands in for
+            assistantId=ASSISTANT_ID if MODE == "private" else None,
         ),
         promptMap=prompt_map,
     )

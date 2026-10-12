@@ -224,6 +224,7 @@ class Lobby:
                         "cohort_id": result["cohort_id"],
                         "topics": [LOBBY_TOPICS.get(t.lower(), t) for t in result["topics"]],
                         "mediators": result["mediators"],
+                        "mode": result["mode"],
                     })
             self.save()
 

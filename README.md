@@ -12,6 +12,17 @@ pre-survey, chat, post-survey, debriefing. The debriefing carries the completion
 code. The post-experiment survey is disabled — `_post_experiment_survey_stage` and
 `_post_experiment_survey_prompt` are still defined, just not wired in.
 
+Each experiment is randomly public or private (`MODE` in `creator/config.py`,
+drawn once per experiment). Public puts the mediator in the shared chat. Private
+runs the same mediator prompt as a private assistant: each participant gets their
+own assistant panel that the other never sees, and an agent partner consults the
+same assistant. The post-survey says "mediator" or "assistant" to match. The draw
+is saved as `mode` on each participant's match in `lobby_state.json`.
+
+In private mode the assistant gets no initialization summary (TrAuSt builds it
+only for mediators and agents), and both mediator yamls give it only the current
+chat, so it never sees the pre-survey answers.
+
 ## Layout
 
     waiting_lobby/    the server
@@ -34,7 +45,7 @@ Python 3.12 or newer is required.
 `deliberate-lab` installs from CornellNLP/TrAuSt, which is private, so the install
 needs git credentials for it. On a host without them, use a token:
 
-    pip install "deliberate-lab @ git+https://<token>@github.com/CornellNLP/TrAuSt.git@4498df8e#subdirectory=scripts"
+    pip install "deliberate-lab @ git+https://<token>@github.com/CornellNLP/TrAuSt.git@4174524d#subdirectory=scripts"
 
 The commit is pinned in `requirements.txt`. Bump it deliberately, not mid-study.
 

@@ -1,4 +1,5 @@
 import os
+import random
 
 import deliberate_lab as dl
 import yaml
@@ -7,6 +8,15 @@ from dotenv import load_dotenv
 # one .env at the repo root, so the creator works whether it is launched by the
 # lobby or run on its own
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
+
+# --- Condition ---------------------------------------------------------------
+# "public":  the mediator posts in the shared chat, seen by both participants.
+# "private": the same mediator prompt runs as a private assistant, one per
+#            participant, seen only by that participant.
+# The lobby runs lobby_api.py once per experiment, so each experiment gets its
+# own draw; lobby_api.py returns it and the lobby saves it to lobby_state.json.
+MODE = random.choice(["public", "private"])
+ASSISTANT_ID = "assistant"
 
 # --- Endpoints ---------------------------------------------------------------
 BASE_URL = "https://us-central1-traust-491612.cloudfunctions.net/api/v1"

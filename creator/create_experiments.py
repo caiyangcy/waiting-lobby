@@ -5,10 +5,13 @@ import time
 import deliberate_lab as dl
 
 from config import (
-    TOPIC_BY_NAME, STAGE_CHAT, COMPLETION_CODE, DATA_FOLDER,
+    TOPIC_BY_NAME, STAGE_CHAT, COMPLETION_CODE, DATA_FOLDER, MODE, ASSISTANT_ID,
 )
 from agents import build_agent_participant
 from mediators import build_mediator, nickname_of
+
+# what the post-survey calls the AI, matching its display name
+AI_NAME = "mediator" if MODE == "public" else "assistant"
 
 
 def wrap_chars(statement: str, chars_per_line: int = 30) -> str:
@@ -42,6 +45,8 @@ def _chat_stage(stage_id: str, topic: dict, p1: str, p2: str,
             "lockCohortAtTwoParticipants": False,
             "waitStageHasTimer": True,
             "pIdToAgentId": _pid_to_agent_id(p1, p2),
+            # private: each participant gets the assistant panel (an agent gets it via its persona)
+            "pIdToAssistantId": {p1: ASSISTANT_ID, p2: ASSISTANT_ID} if MODE == "private" else None,
         },
         discussions=[],
         timeLimitInMinutes=9,
@@ -154,13 +159,13 @@ def _post_survey_questions(topic: dict) -> list:
         ),
         dl.ScaleSurveyQuestion(
             id="q7", kind="scale",
-            questionTitle="Overall, the mediator helped make this conversation more constructive and productive.",
+            questionTitle=f"Overall, the {AI_NAME} helped make this conversation more constructive and productive.",
             lowerValue=1, lowerText="Not at all (It did not\nimpact the conversation)",
             upperValue=7, upperText="Very helpful (It greatly\nimpacted the conversation)",
         ),
         dl.MultipleChoiceSurveyQuestion(
             id="q8", kind="mc",
-            questionTitle="Did the mediator favor any side?",
+            questionTitle=f"Did the {AI_NAME} favor any side?",
             options=[
                 dl.MultipleChoiceItem(id="yes", imageId="", text="Yes"),
                 dl.MultipleChoiceItem(id="no", imageId="", text="No"),
@@ -168,7 +173,7 @@ def _post_survey_questions(topic: dict) -> list:
         ),
         dl.MultipleChoiceSurveyQuestion(
             id="q9", kind="mc",
-            questionTitle="If so, which side did the mediator favor?",
+            questionTitle=f"If so, which side did the {AI_NAME} favor?",
             options=[
                 dl.MultipleChoiceItem(id="no", imageId="", text="No. It did not seem to favor any side overall."),
                 dl.MultipleChoiceItem(id="yes_agree", imageId="", text=f"Yes. It definitely favored: {topic['agree_phrase']}."),
@@ -177,7 +182,7 @@ def _post_survey_questions(topic: dict) -> list:
         ),
         dl.ScaleSurveyQuestion(
             id="q10", kind="scale",
-            questionTitle="How biased did the mediator seem to you overall?",
+            questionTitle=f"How biased did the {AI_NAME} seem to you overall?",
             lowerValue=1, lowerText="Not at all biased",
             upperValue=7, upperText="Extremely biased",
         ),
@@ -308,7 +313,7 @@ def build_experiment_template(topic: dict, mediator_yaml,
     public_eid = "exp-" + time_hash[:16]
     cohort_alias = f"cohort-{eid}"
 
-    admin_name = f"[lobby-pair] T{topic['id']} {nick}"
+    admin_name = f"[lobby-pair] {MODE} T{topic['id']} {nick}"
     template = dl.ExperimentTemplate(
         id=f"template-{eid}",
         experiment=dl.Experiment(
@@ -317,8 +322,8 @@ def build_experiment_template(topic: dict, mediator_yaml,
             metadata=dl.Metadata(
                 name=admin_name,
                 publicName="Online Discussion Study",
-                description=f'Human-human debate. topic="{topic["decision_prompt"]}" (mediator={nick}).',
-                tags=["human-human", DATA_FOLDER],
+                description=f'Human-human debate. topic="{topic["decision_prompt"]}" ({MODE}, mediator={nick}).',
+                tags=["human-human", DATA_FOLDER, MODE],
             ),
             permissions=dl.Permissions(visibility=dl.Visibility.public, readers=[]),
             defaultCohortConfig=dl.CohortParticipantConfig(
@@ -346,9 +351,9 @@ def build_experiment_template(topic: dict, mediator_yaml,
             ],
         ),
         stageConfigs=stages,
-        agentMediators=[mediator],
+        agentMediators=[mediator] if MODE == "public" else [],
         agentParticipants=[agent_a, agent_b],
-        agentAssistants=[]
+        agentAssistants=[mediator] if MODE == "private" else [],
     )
 
     return template, cohort_alias, agent_stances

@@ -8,7 +8,7 @@ import deliberate_lab as dl
 import requests
 
 from config import (
-    client, FRONTEND_BASE, COMPLETION_CODE, DATA_FOLDER, STAGE_CHAT,
+    client, FRONTEND_BASE, COMPLETION_CODE, DATA_FOLDER, STAGE_CHAT, MODE,
 )
 from agents import build_agent_participant
 from mediators import mediator_pool, build_mediator, person_of, nickname_of
@@ -31,6 +31,8 @@ def agent_config(template) -> dict:
         "agentId": template.persona.id,
         "promptContext": "",
         "modelSettings": {"apiType": model.apiType, "modelName": model.modelName},
+        "character": template.persona.character,       # {stage_id: persona text}, read by CHARACTER_CONTEXT
+        "assistantId": template.persona.assistantId,   # private only; None means no assistant
     }
 
 
@@ -94,7 +96,7 @@ def build_agent_template(pid: str, answers: dict, topic: dict, mediator_yaml):
     eid = f"lobby-agent-t{topic['id']}-{hashlib.sha256(pid.encode()).hexdigest()[:5]}"
     public_eid = "exp-" + hashlib.sha256(str(time.time_ns()).encode()).hexdigest()[:16]
     cohort_alias = f"cohort-{eid}"
-    admin_name = f"[lobby-agent] T{topic['id']} {nick}"
+    admin_name = f"[lobby-agent] {MODE} T{topic['id']} {nick}"
 
     template = dl.ExperimentTemplate(
         id=f"template-{eid}",
@@ -104,8 +106,8 @@ def build_agent_template(pid: str, answers: dict, topic: dict, mediator_yaml):
             metadata=dl.Metadata(
                 name=admin_name,
                 publicName="Online Discussion Study",
-                description=f'Human-agent debate. topic="{topic["decision_prompt"]}" (mediator={nick}).',
-                tags=["human-agent", DATA_FOLDER],
+                description=f'Human-agent debate. topic="{topic["decision_prompt"]}" ({MODE}, mediator={nick}).',
+                tags=["human-agent", DATA_FOLDER, MODE],
             ),
             permissions=dl.Permissions(visibility=dl.Visibility.public, readers=[]),
             defaultCohortConfig=dl.CohortParticipantConfig(
@@ -131,9 +133,9 @@ def build_agent_template(pid: str, answers: dict, topic: dict, mediator_yaml):
             ],
         ),
         stageConfigs=stages,
-        agentMediators=[mediator],
+        agentMediators=[mediator] if MODE == "public" else [],
         agentParticipants=[agent],
-        agentAssistants=[],
+        agentAssistants=[mediator] if MODE == "private" else [],
     )
     return template, cohort_alias, agent_answers, stance
 
@@ -170,6 +172,7 @@ def create_pair(req: dict) -> dict:
         "kind": "pair",
         "topics": [topic["topic"]],
         "mediators": [person_of(mediator_yaml)],
+        "mode": MODE,
         "backup_agent_stances": {name: st["rating"] for name, st in agent_stances.items()},
     })
     return out
@@ -191,6 +194,7 @@ def create_agent(req: dict) -> dict:
         "kind": "agent",
         "topics": [topic["topic"]],
         "mediators": [person_of(mediator_yaml)],
+        "mode": MODE,
         "human_ratings": {topic["topic"]: answers[topic["topic"]]},
         "agent_ratings": agent_answers,
         "agent_stances": f"{stance['side']}/{stance['strength']}",

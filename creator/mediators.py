@@ -2,7 +2,7 @@ from pathlib import Path
 
 import deliberate_lab as dl
 
-from config import MEDIATOR_DEFAULT_FILE, MEDIATOR_POOL_DIR
+from config import MEDIATOR_DEFAULT_FILE, MEDIATOR_POOL_DIR, MODE, ASSISTANT_ID
 from common import (
     load_yaml, substitute_tokens, replace_defaults, yaml_prompt_items,
     yaml_chat_settings, build_generation, build_structured_output,
@@ -31,19 +31,32 @@ def mediator_pool() -> list:
     return pool
 
 
-def build_mediator(chat_stage_id: str, yaml_path, topic: dict, stage_ids_in_order: list) -> dl.AgentMediatorTemplate:
+def build_mediator(chat_stage_id: str, yaml_path, topic: dict, stage_ids_in_order: list):
+    """MODE "public": an AgentMediatorTemplate in the shared chat.
+    MODE "private": the same prompt as an AgentAssistantTemplate, addressed to the one
+    participant it helps and given their unsent draft (as TrAuSt's default assistant prompt)."""
     tpl = replace_defaults(load_yaml(yaml_path), load_yaml(MEDIATOR_DEFAULT_FILE))
     tpl = substitute_tokens(tpl, {
         "{topic_name}": f"Debate Topic: {topic['topic']}",
         "{topic_statement}": f"Debate Statement: {topic['decision_prompt']}",
     })
 
+    prompt = yaml_prompt_items(tpl, chat_stage_id, stage_ids_in_order)
+    if MODE == "private":
+        prompt = [
+            dl.TextPromptItem(type="TEXT", text="You are a private assistant helping one participant (not the whole group); only they see your messages. You are assisting:"),
+            dl.ParticipantInfoPromptItem(type="PARTICIPANT_INFO"),
+            *prompt,
+            dl.TextPromptItem(type="TEXT", text="The participant is currently drafting the following message (not yet sent):"),
+            dl.ParticipantChatInputPromptItem(type="PARTICIPANT_CHAT_INPUT"),
+        ]
+
     init_prompt = tpl.get("initialization_context_prompt")
     chat_prompt = dl.ChatPromptConfig(
         id=chat_stage_id,
         type=dl.ChatStageType.chat,
         includeScaffoldingInPrompt=tpl["include_scaffolding_in_prompt"],
-        prompt=yaml_prompt_items(tpl, chat_stage_id, stage_ids_in_order),
+        prompt={"default": prompt},
         initializationContextPrompt=(
             yaml_prompt_items({**tpl, "prompt": init_prompt}, chat_stage_id, stage_ids_in_order)
             if init_prompt else None
@@ -61,14 +74,19 @@ def build_mediator(chat_stage_id: str, yaml_path, topic: dict, stage_ids_in_orde
     )
 
     # Participants see a uniform name; the submitter is traceable via the
-    # persona id and the run's log, never the chat display.
+    # persona id (public) or the experiment name (private), never the chat display.
     person = person_of(yaml_path)
-    display_name = "Mediator"
+    if MODE == "public":
+        persona_cls, template_cls = dl.MediatorPersona, dl.AgentMediatorTemplate
+        persona_id, display_name = f"mediator-{person.replace(' ', '-')}", "Mediator"
+    else:
+        persona_cls, template_cls = dl.AssistantPersona, dl.AgentAssistantTemplate
+        persona_id, display_name = ASSISTANT_ID, "Assistant"
     persona_yaml = tpl["persona"]
     model_yaml = tpl["model"]
-    return dl.AgentMediatorTemplate(
-        persona=dl.MediatorPersona(
-            id=f"mediator-{person.replace(' ', '-')}",
+    return template_cls(
+        persona=persona_cls(
+            id=persona_id,
             name=display_name,
             defaultProfile=dl.ParticipantProfileBase(
                 name=display_name,
