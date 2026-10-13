@@ -15,7 +15,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env
 #            participant, seen only by that participant.
 # The lobby runs lobby_api.py once per experiment, so each experiment gets its
 # own draw; lobby_api.py returns it and the lobby saves it to lobby_state.json.
-MODE = random.choice(["public", "private"])
+MODE = "public" #random.choice(["public", "private"])
 ASSISTANT_ID = "assistant"
 
 # --- Endpoints ---------------------------------------------------------------

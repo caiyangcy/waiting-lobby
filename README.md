@@ -72,6 +72,14 @@ rating for the topic whose id is `tN`. Six topics, so `a1..a6` and `t1..t6`.
 
 Deleting `lobby_state.json` resets the lobby.
 
+## Dashboard
+
+`/admin` shows who is waiting, every experiment with its mode, topic, mediator and
+status, and how many matches each topic has had. It refreshes on its own. Log in
+with any username and `LOBBY_ADMIN_PASSWORD`; while that is unset, `/admin` stays
+locked. Its links open each experiment's experimenter view, never a participant
+link, so opening one takes no one's seat.
+
 ## Settings
 
 `waiting_lobby/config.py`, overridable in the root `.env`:
@@ -81,6 +89,7 @@ Deleting `lobby_state.json` resets the lobby.
     LOBBY_CREATOR_DIR  where lobby_api.py lives
     LOBBY_CREATOR_PYTHON  interpreter that runs it
     LOBBY_STATE        snapshot filename
+    LOBBY_ADMIN_PASSWORD  password for /admin
 
 Shell and systemd variables win over `.env`.
 
