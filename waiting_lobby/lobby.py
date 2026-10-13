@@ -139,6 +139,40 @@ class Lobby:
                 out["match"] = m
             return out
 
+    def overview(self):
+        # what /admin shows: one entry per experiment rather than per participant
+        with self.lock:
+            now = time.time()
+            waiting, unmatchable, experiments = [], [], {}
+            for p in self.participants.values():
+                m = p["match"]
+                if p["state"] == "waiting":
+                    waiting.append({"id": p["id"], "waited": int(now - p["joined_at"])})
+                elif p["state"] == "unmatchable":
+                    unmatchable.append({"id": p["id"], "reason": p.get("reason")})
+                elif m:
+                    # both people in a pair hold the same match, so key it by both ids
+                    ids = sorted({p["id"], m.get("partner", p["id"])})
+                    experiments[tuple(ids)] = {
+                        "ids": ids,
+                        "kind": m["kind"],
+                        "at": m["at"],
+                        "status": m.get("status", "ready"),
+                        "error": m.get("error"),
+                        "topics": m["topics"],
+                        "mediators": m.get("mediators", []),
+                        "mode": m.get("mode"),
+                        # the experimenter view, not a participant link, so opening it takes no one's seat
+                        "dashboard": m["link"].split("#")[0] + "#/e/" + m["experiment_id"] if m.get("link") else None,
+                    }
+            return {
+                "started": self.has_started,
+                "waiting": sorted(waiting, key=lambda w: -w["waited"]),
+                "unmatchable": unmatchable,
+                "experiments": sorted(experiments.values(), key=lambda e: -e["at"]),
+                "topic_counts": dict(self.topic_counts),
+            }
+
     def started(self):
         # a starting gun, not a running condition: once the lobby has filled up
         # once, keep matching whoever is waiting, down to the last pair

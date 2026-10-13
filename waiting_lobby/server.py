@@ -1,8 +1,10 @@
 import asyncio
 import os
+import secrets
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
 import config
@@ -13,6 +15,14 @@ STATIC = os.path.join(HERE, "static")
 
 app = FastAPI(title="Waiting Lobby")
 LOBBY = Lobby()
+basic_auth = HTTPBasic()
+
+
+def admin_only(creds: HTTPBasicCredentials = Depends(basic_auth)):
+    # any username; with no LOBBY_ADMIN_PASSWORD set, /admin stays locked
+    password = config.ADMIN_PASSWORD.encode()
+    if not password or not secrets.compare_digest(creds.password.encode(), password):
+        raise HTTPException(401, "wrong password", headers={"WWW-Authenticate": "Basic"})
 
 
 class JoinRequest(BaseModel):
@@ -77,6 +87,16 @@ def api_config():
     }
 
 
+@app.get("/api/admin", dependencies=[Depends(admin_only)])
+def api_admin():
+    return LOBBY.overview()
+
+
 @app.get("/")
 def lobby_page():
     return FileResponse(os.path.join(STATIC, "lobby.html"))
+
+
+@app.get("/admin", dependencies=[Depends(admin_only)])
+def admin_page():
+    return FileResponse(os.path.join(STATIC, "admin.html"))

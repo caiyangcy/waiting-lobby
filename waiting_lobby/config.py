@@ -42,3 +42,5 @@ CREATOR_PYTHON = os.environ.get("LOBBY_CREATOR_PYTHON", "python3")
 
 
 STATE_FILE = os.environ.get("LOBBY_STATE", "lobby_state.json")
+
+ADMIN_PASSWORD = os.environ.get("LOBBY_ADMIN_PASSWORD", "")
