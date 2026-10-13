@@ -73,12 +73,12 @@ def build_mediator(chat_stage_id: str, yaml_path, topic: dict, stage_ids_in_orde
         numRetries=tpl["num_retries"],
     )
 
-    # Participants see a uniform name; the submitter is traceable via the
-    # persona id (public) or the experiment name (private), never the chat display.
-    person = person_of(yaml_path)
+    # Participants see a uniform name; the mediator is traceable by its nickname via
+    # the persona id (public) or the experiment name (private), never by the
+    # submitter's real name.
     if MODE == "public":
         persona_cls, template_cls = dl.MediatorPersona, dl.AgentMediatorTemplate
-        persona_id, display_name = f"mediator-{person.replace(' ', '-')}", "Mediator"
+        persona_id, display_name = f"mediator-{nickname_of(yaml_path).replace(' ', '-')}", "Mediator"
     else:
         persona_cls, template_cls = dl.AssistantPersona, dl.AgentAssistantTemplate
         persona_id, display_name = ASSISTANT_ID, "Assistant"

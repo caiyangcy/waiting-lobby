@@ -11,7 +11,7 @@ from config import (
     client, FRONTEND_BASE, COMPLETION_CODE, DATA_FOLDER, STAGE_CHAT, MODE,
 )
 from agents import build_agent_participant
-from mediators import mediator_pool, build_mediator, person_of, nickname_of
+from mediators import mediator_pool, build_mediator, nickname_of
 import create_experiments as ce
 
 random.seed()
@@ -171,7 +171,7 @@ def create_pair(req: dict) -> dict:
     out.update({
         "kind": "pair",
         "topics": [topic["topic"]],
-        "mediators": [person_of(mediator_yaml)],
+        "mediators": [nickname_of(mediator_yaml)],
         "mode": MODE,
         "backup_agent_stances": {name: st["rating"] for name, st in agent_stances.items()},
     })
@@ -193,7 +193,7 @@ def create_agent(req: dict) -> dict:
     out.update({
         "kind": "agent",
         "topics": [topic["topic"]],
-        "mediators": [person_of(mediator_yaml)],
+        "mediators": [nickname_of(mediator_yaml)],
         "mode": MODE,
         "human_ratings": {topic["topic"]: answers[topic["topic"]]},
         "agent_ratings": agent_answers,
