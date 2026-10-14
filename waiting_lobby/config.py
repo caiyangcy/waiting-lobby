@@ -7,21 +7,21 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env
 
 
 TOPICS = [
-    "Synthetic Images of Real People",
-    "One-Year Pause on AI Development",
-    "No-Laptop Default in Classes",
-    "AI-Written Prose from Student Outlines",
+    "Risk of AI Wiping Out Humanity",
     "Data Center Construction Moratorium",
-    "Paying Accounts for AI-Generated Content",
+    "Required Humanities Core",
+    "No-Laptop Default in Classes",
+    "Nuclear Power Expansion",
+    "University Neutrality on Political Issues",
 ]
 
 STATEMENTS = {
-    "Synthetic Images of Real People": "I support making it illegal to create synthetic images of any real person.",
-    "One-Year Pause on AI Development": "I support a one-year ban on AI companies developing more sophisticated models until we have better guardrails and cybersecurity defenses.",
-    "No-Laptop Default in Classes": "I support the default policy across classes at Cornell being no-laptops.",
-    "AI-Written Prose from Student Outlines": "I support allowing Cornell students to write an outline and have AI turn it into prose for class assignments.",
-    "Data Center Construction Moratorium": "I support a one-year moratorium on data center construction in New York State.",
-    "Paying Accounts for AI-Generated Content": "I support social media companies not paying accounts for AI-generated content.",
+    "Risk of AI Wiping Out Humanity": "There is a meaningful risk of AI wiping out humanity in the near future.",
+    "Data Center Construction Moratorium": "There should be a one-year moratorium on the construction of data centers in New York state.",
+    "Required Humanities Core": "All Cornell students should be required to complete a substantial humanities core.",
+    "No-Laptop Default in Classes": "Cornell should make no-laptops the default policy in classes.",
+    "Nuclear Power Expansion": "Nuclear power should be greatly expanded to address climate change.",
+    "University Neutrality on Political Issues": "Universities should not take official public positions on political issues, even ones they consider morally important.",
 }
 
 SCALE_MIN, SCALE_MAX, NEUTRAL_VALUE = 1, 7, 4

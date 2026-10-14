@@ -1,0 +1,7 @@
+topic:
+  name: "University Neutrality on Political Issues"
+  statement: Universities should not take official public positions on political issues, even ones they consider morally important.
+  scale_low: "Strongly disagree"
+  scale_high: "Strongly agree"
+  favor_disagree: "Universities taking official public positions on political issues"
+  favor_agree: "Universities not taking official public positions on political issues"

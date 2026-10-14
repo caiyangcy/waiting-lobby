@@ -1,0 +1,7 @@
+topic:
+  name: "Risk of AI Wiping Out Humanity"
+  statement: There is a meaningful risk of AI wiping out humanity in the near future.
+  scale_low: "Strongly disagree"
+  scale_high: "Strongly agree"
+  favor_disagree: "The view that there is no meaningful risk of AI wiping out humanity in the near future"
+  favor_agree: "The view that there is a meaningful risk of AI wiping out humanity in the near future"

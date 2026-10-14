@@ -1,0 +1,7 @@
+topic:
+  name: "Required Humanities Core"
+  statement: All Cornell students should be required to complete a substantial humanities core.
+  scale_low: "Strongly disagree"
+  scale_high: "Strongly agree"
+  favor_disagree: "Not requiring a substantial humanities core"
+  favor_agree: "Requiring a substantial humanities core"

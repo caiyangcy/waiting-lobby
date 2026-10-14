@@ -102,10 +102,9 @@ Matching only; it points the creator at a nonexistent path so nothing is created
 ## Topics and mediators
 
 Every yaml in `creator/experiment-yaml/` is a topic, ordered by its numeric prefix;
-topic ids are that position. They came from
-`mediator-toolkit/public/templates/topics-fa2026` (9-14). One is sampled per
-experiment. `waiting_lobby/config.py` repeats the names and statements for the lobby
-page, so add or remove topics in both places and keep the order.
+topic ids are that position. One is sampled per experiment. `waiting_lobby/config.py`
+repeats the names and statements for the lobby page, so add or remove topics in both
+places and keep the order.
 
 Every yaml in `creator/mediator-yaml/` is a mediator, and one is sampled per
 experiment. Drop a file in to add one.
@@ -115,5 +114,5 @@ experiment. Drop a file in to add one.
 Started as `scripts/waiting_lobby` plus the part of `scripts/prolific-competition`
 that `lobby_api.py` imports; `delete_experiments.py` and the two unused mediator
 yamls were left out. It has since diverged: one discussion instead of two, one
-mediator instead of two, the fa2026 topics, and the API key read from the
+mediator instead of two, different topics, and the API key read from the
 environment rather than hardcoded.

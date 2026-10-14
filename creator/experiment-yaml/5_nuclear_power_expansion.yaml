@@ -1,0 +1,7 @@
+topic:
+  name: "Nuclear Power Expansion"
+  statement: Nuclear power should be greatly expanded to address climate change.
+  scale_low: "Strongly disagree"
+  scale_high: "Strongly agree"
+  favor_disagree: "Not greatly expanding nuclear power"
+  favor_agree: "Greatly expanding nuclear power"
